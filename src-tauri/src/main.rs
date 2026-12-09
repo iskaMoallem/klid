@@ -1,6 +1,6 @@
-// Prevents additional console window on Windows in release, DO NOT REMOVE!!
+// Hides the extra console window on Windows in release builds. Do not remove.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    klid_lib::run()
+    klid_lib::run();
 }

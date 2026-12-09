@@ -1,11 +1,9 @@
 [package]
 name = "klid"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "System-tray text expander and keyboard-layout fixer for Windows"
 edition = "2024"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+publish = false
 
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary
@@ -19,10 +17,14 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

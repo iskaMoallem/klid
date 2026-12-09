@@ -2,6 +2,8 @@
 
 אפליקציית Windows למגש המערכת: קיצורי מקשים שמדביקים טקסט, תיקון עברית↔אנגלית, ובהמשך כספת סיסמאות מוצפנת.
 
+**המסמך המחייב:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). הוא גובר על כל הוראה אחרת. החלטות ונימוקים נמצאים ב-`docs/decisions/`.
+
 ## סטאק
 
 - Tauri 2, ליבה ב-Rust (`src-tauri/`), ממשק ב-React + TypeScript (`src/`)
@@ -34,5 +36,7 @@
 
 ## איכות
 
+- **אין הערות בקוד**, בשום קובץ קוד או הגדרות. הבהירות באה משמות, מפונקציות קטנות ומטיפוסים. הנימוקים נכתבים ב-`docs/decisions/` ובהודעות commit.
 - הקוד עובר ESLint, Prettier, rustfmt ו-clippy (pedantic) בלי אזהרות.
+- הודעות commit לפי Conventional Commits (`feat:`, `fix:`, `chore:` וכו').
 - הממשק בעברית ומימין לשמאל (`dir="rtl"`).

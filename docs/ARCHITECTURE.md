@@ -1,0 +1,273 @@
+# Klid Architecture
+
+This document defines how Klid is structured and how code is written in it.
+Every change follows it. When the code and this document disagree, fix one of them in the same change.
+
+## Goals
+
+- One source of truth for every concept.
+- Logic that can be tested without Windows or Tauri.
+- Code that explains itself through structure and names.
+
+---
+
+## Code style
+
+### No comments
+
+Source and configuration files contain no comments of any kind: no `//`, no `///`, no `//!`, no `/* */`, no `#` comments in TOML or YAML, no `{/* */}` in JSX.
+
+Clarity comes from:
+
+- **Names** that state intent: `wait_for_modifiers_release`, not `wait`.
+- **Small functions** that do one thing. A function that needs a comment is split until it does not.
+- **Types** that make invalid states impossible: `ShortcutId`, not `String`.
+- **Files** with one responsibility.
+
+The reasons behind decisions live in `docs/decisions/` and in commit messages, never in the code.
+
+Required attributes (`#![cfg_attr(...)]`, `#[derive(...)]`, `#[cfg(test)]`) are code, not comments, and stay.
+
+### No duplication
+
+- A type is defined once, in Rust. TypeScript types and command functions are generated into `src/bindings.ts`.
+- A user-facing string is defined once, in `src/i18n/he.ts`.
+- A key name is defined once, in `domain::key`. The UI receives the list from Rust.
+- Shared logic is extracted the second time it appears, not the third.
+
+### Rust rules
+
+- `unwrap`, `expect` and `panic!` are forbidden outside tests. Errors propagate with `?` as `AppError`.
+- `unsafe` is forbidden in the crate root and allowed only inside `platform::windows`. Each `unsafe` block sits alone in a function of a few lines whose name states what it does.
+- Public items are the exception. Everything starts private and is opened only when another module needs it.
+- Lint configuration lives in `src-tauri/Cargo.toml`:
+
+```toml
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+```
+
+### TypeScript rules
+
+- `strict` mode. No `any`. No non-null assertions.
+- Components are function components, one per file, file named after the component.
+- Components render. Data access lives in hooks. Pure helpers live in `src/lib/`.
+- `src/bindings.ts` is generated, never edited, and excluded from lint and formatting.
+
+### Naming
+
+| Kind      | Rust                     | TypeScript                                                  |
+| --------- | ------------------------ | ----------------------------------------------------------- |
+| Types     | `PascalCase` noun        | `PascalCase` noun                                           |
+| Functions | `snake_case` verb phrase | `camelCase` verb phrase                                     |
+| Booleans  | `is_`, `has_`, `can_`    | `is`, `has`, `can`                                          |
+| Files     | `snake_case.rs`          | components `PascalCase.tsx`, everything else `camelCase.ts` |
+| Hooks     |                          | `useNoun`                                                   |
+
+No abbreviations except universal ones (`id`, `ui`).
+
+---
+
+## Layers
+
+```
+            commands ─────┐
+                          ▼
+  app ──► services ──► domain
+             ▲
+   platform ─┤ implements ports
+   storage ──┘
+```
+
+| Layer      | Knows about                                         | Never knows about                   |
+| ---------- | --------------------------------------------------- | ----------------------------------- |
+| `domain`   | `std`, `serde`                                      | Tauri, Windows, files, other layers |
+| `services` | `domain`, its own `ports`                           | Tauri, Windows, files               |
+| `storage`  | `domain`, `services::ports`                         | Tauri, Windows                      |
+| `platform` | `domain`, `services::ports`, Windows, Tauri plugins | `storage`, `commands`               |
+| `commands` | `services`, `domain`, `error`                       | `platform`, `storage`               |
+| `app`      | everything                                          |                                     |
+
+`app` is the only place where concrete implementations are created and connected.
+
+### Ports
+
+`services::ports` defines the traits that services depend on. `platform` and `storage` implement them. Tests implement them with in-memory fakes.
+
+| Port              | Responsibility                          | Implementation                             |
+| ----------------- | --------------------------------------- | ------------------------------------------ |
+| `SettingsStore`   | Load and save `Settings`                | `storage::JsonSettingsStore`               |
+| `HotkeyRegistrar` | Register and unregister global hotkeys  | `platform::windows::GlobalHotkeyRegistrar` |
+| `TextOutput`      | Deliver text to the focused application | `platform::windows::ClipboardTextOutput`   |
+
+---
+
+## Directory layout
+
+```
+src-tauri/src/
+├── main.rs
+├── lib.rs
+├── error.rs
+├── app/
+│   ├── mod.rs
+│   ├── state.rs
+│   ├── launch.rs
+│   ├── window.rs
+│   └── tray.rs
+├── domain/
+│   ├── mod.rs
+│   ├── key.rs
+│   ├── modifiers.rs
+│   ├── hotkey.rs
+│   ├── action.rs
+│   ├── shortcut.rs
+│   └── settings.rs
+├── services/
+│   ├── mod.rs
+│   ├── ports.rs
+│   ├── shortcut_service.rs
+│   └── action_runner.rs
+├── storage/
+│   ├── mod.rs
+│   └── json_settings_store.rs
+├── platform/
+│   ├── mod.rs
+│   └── windows/
+│       ├── mod.rs
+│       ├── global_hotkey_registrar.rs
+│       ├── clipboard_text_output.rs
+│       ├── clipboard.rs
+│       └── keyboard.rs
+└── commands/
+    ├── mod.rs
+    └── shortcuts.rs
+
+src/
+├── main.tsx
+├── bindings.ts
+├── app/
+│   ├── App.tsx
+│   └── queryClient.ts
+├── features/
+│   ├── shortcuts/
+│   │   ├── ShortcutsPage.tsx
+│   │   ├── ShortcutList.tsx
+│   │   ├── ShortcutRow.tsx
+│   │   ├── ShortcutEditor.tsx
+│   │   └── useShortcuts.ts
+│   └── welcome/
+├── components/
+│   ├── HotkeyRecorder.tsx
+│   ├── Button.tsx
+│   ├── TextField.tsx
+│   └── Switch.tsx
+├── lib/
+│   └── formatHotkey.ts
+├── i18n/
+│   └── he.ts
+└── styles/
+    └── tokens.css
+```
+
+Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the end of the file, TypeScript in `Name.test.ts` beside `Name.ts`.
+
+---
+
+## Domain model
+
+| Type         | Shape                                                                             | Rules                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Key`        | enum of physical keys, named after `KeyboardEvent.code` (`Digit2`, `KeyA`, `F23`) | Physical key, independent of keyboard layout                                                                                   |
+| `Modifiers`  | set of `Ctrl`, `Alt`, `Shift`, `Win`                                              |                                                                                                                                |
+| `Hotkey`     | `Modifiers` + `Key`                                                               | Parsed from and displayed as `Ctrl+Shift+Digit2`. Requires at least one of `Ctrl`, `Alt`, `Win`, unless the key is `F13`–`F24` |
+| `Action`     | enum: `PasteText { text }`                                                        | New behaviour is a new variant, never a flag                                                                                   |
+| `ShortcutId` | newtype over a UUID                                                               |                                                                                                                                |
+| `Shortcut`   | `id`, `label`, `hotkey`, `action`, `is_enabled`                                   |                                                                                                                                |
+| `Settings`   | `version`, `shortcuts`, `has_completed_onboarding`, `launch_at_login`             | `version` increases with every format change, with a migration                                                                 |
+
+---
+
+## Data flow
+
+**Changing a shortcut:**
+`ShortcutEditor` → `useShortcuts` → generated command → `commands::shortcuts` → `ShortcutService` → validate → `HotkeyRegistrar` → `SettingsStore` → result back to the UI.
+
+The registrar runs before the store, so a hotkey that is taken by another program is never saved.
+
+**Pressing a shortcut:**
+Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a worker thread → `TextOutput`.
+
+**Recording a hotkey in the UI:**
+`HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded.
+
+---
+
+## Errors
+
+`error::AppError` is the only error type that crosses a layer boundary. It derives `thiserror::Error` and serializes to the UI as `{ kind, detail }`.
+
+| Kind               | When                                       |
+| ------------------ | ------------------------------------------ |
+| `InvalidHotkey`    | The hotkey breaks a domain rule            |
+| `DuplicateHotkey`  | Another Klid shortcut already uses it      |
+| `HotkeyTaken`      | Windows or another program already owns it |
+| `ShortcutNotFound` | Unknown `ShortcutId`                       |
+| `Storage`          | Settings could not be read or written      |
+| `Platform`         | A Windows call failed                      |
+
+The UI maps `kind` to a message in `i18n/he.ts`. Rust never produces user-facing text.
+
+---
+
+## Storage
+
+- Path: the Tauri app config directory, `settings.json`.
+- Writes are atomic: write to `settings.json.tmp`, then rename.
+- A missing file yields default settings.
+- A file that cannot be parsed is renamed to `settings.corrupt-<timestamp>.json`, and defaults are used. The UI is told.
+- Every format change bumps `Settings::version` and adds a migration from the previous version.
+
+---
+
+## Launch modes
+
+| Mode        | Trigger                                      | Behaviour             |
+| ----------- | -------------------------------------------- | --------------------- |
+| `FirstRun`  | `has_completed_onboarding` is false          | Open the welcome flow |
+| `Manual`    | Started by the user                          | Open the main window  |
+| `Autostart` | Started with Windows, argument `--autostart` | Tray only             |
+
+Closing the window hides it. The app exits only from the tray menu.
+A second instance focuses the first one's window and exits.
+
+---
+
+## Testing
+
+| Layer      | How                                 |
+| ---------- | ----------------------------------- |
+| `domain`   | Unit tests, no fakes needed         |
+| `services` | Unit tests with fake ports          |
+| `storage`  | Tests against a temporary directory |
+| `platform` | Manual test checklist per stage     |
+| UI         | Vitest for hooks and helpers        |
+
+`npm run check` runs type checking, lint, formatting checks, Clippy and all tests. It passes before every commit.
+
+---
+
+## Decisions and commits
+
+- Every significant decision is a short record in `docs/decisions/NNNN-title.md`: context, decision, consequences.
+- Commits follow Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`.
+- The commit body explains why, when the reason is not obvious from the change.

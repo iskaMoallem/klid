@@ -1,0 +1,49 @@
+use std::fmt::Display;
+
+use serde::Serialize;
+
+use crate::domain::HotkeyError;
+
+#[derive(Debug, thiserror::Error, Serialize)]
+#[serde(tag = "kind", content = "detail")]
+pub enum AppError {
+    #[error("invalid hotkey: {0}")]
+    InvalidHotkey(String),
+    #[error("hotkey already used by another shortcut: {0}")]
+    DuplicateHotkey(String),
+    #[error("hotkey already taken by another program: {0}")]
+    HotkeyTaken(String),
+    #[error("shortcut not found: {0}")]
+    ShortcutNotFound(String),
+    #[error("storage failure: {0}")]
+    Storage(String),
+}
+
+pub type AppResult<T> = Result<T, AppError>;
+
+impl AppError {
+    pub fn storage(error: &impl Display) -> Self {
+        Self::Storage(error.to_string())
+    }
+}
+
+impl From<HotkeyError> for AppError {
+    fn from(error: HotkeyError) -> Self {
+        Self::InvalidHotkey(error.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AppError;
+    use crate::domain::HotkeyError;
+
+    #[test]
+    fn serializes_as_kind_and_detail() {
+        let error = AppError::from(HotkeyError::MissingCommandModifier);
+        assert_eq!(
+            serde_json::to_value(&error).unwrap(),
+            serde_json::json!({ "kind": "InvalidHotkey", "detail": "requires Ctrl, Alt or Win" })
+        );
+    }
+}

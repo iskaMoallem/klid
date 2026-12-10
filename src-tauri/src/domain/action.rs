@@ -5,4 +5,5 @@ use specta::Type;
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Action {
     PasteText { text: String },
+    FixLayout,
 }

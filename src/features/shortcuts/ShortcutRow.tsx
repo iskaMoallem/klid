@@ -4,6 +4,7 @@ import type { Shortcut } from "../../bindings";
 import { Button } from "../../components/Button";
 import { Switch } from "../../components/Switch";
 import { he } from "../../i18n/he";
+import { describeAction } from "../../lib/describeAction";
 import { errorMessage } from "../../lib/errorMessage";
 import { formatHotkey } from "../../lib/formatHotkey";
 import { useRemoveShortcut, useSetShortcutEnabled } from "./useShortcuts";
@@ -17,6 +18,7 @@ export function ShortcutRow({ shortcut, onEdit }: ShortcutRowProps) {
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
   const setEnabled = useSetShortcutEnabled();
   const removeShortcut = useRemoveShortcut();
+  const description = describeAction(shortcut.action);
   const failedMutation = [setEnabled, removeShortcut].find((mutation) => mutation.isError);
 
   return (
@@ -29,8 +31,8 @@ export function ShortcutRow({ shortcut, onEdit }: ShortcutRowProps) {
       />
       <div className="shortcut-row__details">
         <span className="shortcut-row__label">{shortcut.label}</span>
-        <span className="shortcut-row__text" dir="auto" title={shortcut.action.text}>
-          {shortcut.action.text}
+        <span className="shortcut-row__text" dir="auto" title={description}>
+          {description}
         </span>
         {failedMutation !== undefined && (
           <span className="shortcut-row__error" role="alert">

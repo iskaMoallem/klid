@@ -16,6 +16,9 @@ export const he = {
     confirmRemove: (label: string) => `למחוק את הקיצור "${label}"?`,
     enabled: "פעיל",
   },
+  actions: {
+    fixLayout: "תיקון עברית↔אנגלית",
+  },
   editor: {
     newTitle: "קיצור חדש",
     editTitle: "עריכת קיצור",

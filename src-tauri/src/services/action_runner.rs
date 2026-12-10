@@ -1,24 +1,44 @@
 use std::sync::Arc;
 
+use crate::domain::layout::LayoutConverter;
 use crate::domain::{Action, ShortcutId};
 use crate::error::AppResult;
-use crate::services::ports::TextOutput;
+use crate::services::ports::{KeyboardLayouts, TextOutput, TextSelection};
 use crate::services::shortcut_service::ShortcutService;
+
+pub struct ActionPorts {
+    pub output: Arc<dyn TextOutput>,
+    pub selection: Arc<dyn TextSelection>,
+    pub layouts: Arc<dyn KeyboardLayouts>,
+}
 
 pub struct ActionRunner {
     shortcuts: Arc<ShortcutService>,
-    output: Arc<dyn TextOutput>,
+    ports: ActionPorts,
 }
 
 impl ActionRunner {
-    pub fn new(shortcuts: Arc<ShortcutService>, output: Arc<dyn TextOutput>) -> Self {
-        Self { shortcuts, output }
+    pub const fn new(shortcuts: Arc<ShortcutService>, ports: ActionPorts) -> Self {
+        Self { shortcuts, ports }
     }
 
     pub fn run(&self, id: ShortcutId) -> AppResult<()> {
         match self.shortcuts.get(id)?.action {
-            Action::PasteText { text } => self.output.send_text(&text),
+            Action::PasteText { text } => self.ports.output.send_text(&text),
+            Action::FixLayout => self.fix_layout(),
         }
+    }
+
+    fn fix_layout(&self) -> AppResult<()> {
+        let (first, second) = self.ports.layouts.conversion_pair()?;
+        let Some(selected) = self.ports.selection.read()? else {
+            return Ok(());
+        };
+        let Some(conversion) = LayoutConverter::new(first, second).convert(&selected) else {
+            return Ok(());
+        };
+        self.ports.selection.replace(&conversion.text)?;
+        self.ports.layouts.activate(conversion.target)
     }
 }
 
@@ -26,48 +46,114 @@ impl ActionRunner {
 mod tests {
     use std::sync::Arc;
 
-    use super::ActionRunner;
+    use super::{ActionPorts, ActionRunner};
+    use crate::domain::layout::test_layouts::HEBREW;
     use crate::domain::{Action, Settings, ShortcutId};
     use crate::error::AppError;
-    use crate::services::fakes::{FakeOutput, FakeRegistrar, FakeStore};
+    use crate::services::fakes::{
+        FakeLayouts, FakeOutput, FakeRegistrar, FakeSelection, FakeStore,
+    };
     use crate::services::shortcut_service::{ShortcutDraft, ShortcutService};
 
-    fn runner_with_output() -> (ActionRunner, Arc<ShortcutService>, Arc<FakeOutput>) {
+    struct Harness {
+        runner: ActionRunner,
+        shortcuts: Arc<ShortcutService>,
+        output: Arc<FakeOutput>,
+        selection: Arc<FakeSelection>,
+        layouts: Arc<FakeLayouts>,
+    }
+
+    fn harness(selected: Option<&str>) -> Harness {
         let shortcuts = Arc::new(ShortcutService::new(
             Arc::new(FakeStore::new()),
             Arc::new(FakeRegistrar::new()),
             Settings::default(),
         ));
         let output = Arc::new(FakeOutput::new());
-        let runner = ActionRunner::new(shortcuts.clone(), output.clone());
-        (runner, shortcuts, output)
+        let selection = Arc::new(FakeSelection::with(selected));
+        let layouts = Arc::new(FakeLayouts::new());
+        let runner = ActionRunner::new(
+            shortcuts.clone(),
+            ActionPorts {
+                output: output.clone(),
+                selection: selection.clone(),
+                layouts: layouts.clone(),
+            },
+        );
+        Harness {
+            runner,
+            shortcuts,
+            output,
+            selection,
+            layouts,
+        }
+    }
+
+    fn add(shortcuts: &ShortcutService, action: Action) -> ShortcutId {
+        shortcuts
+            .add(ShortcutDraft {
+                label: "Test".to_owned(),
+                hotkey: "Ctrl+Shift+Digit2".parse().unwrap(),
+                action,
+            })
+            .unwrap()
+            .id
     }
 
     #[test]
     fn paste_text_sends_the_text() {
-        let (runner, shortcuts, output) = runner_with_output();
-        let shortcut = shortcuts
-            .add(ShortcutDraft {
-                label: "Email".to_owned(),
-                hotkey: "Ctrl+Shift+Digit2".parse().unwrap(),
-                action: Action::PasteText {
-                    text: "שלום me@example.com".to_owned(),
-                },
-            })
-            .unwrap();
+        let harness = harness(None);
+        let id = add(
+            &harness.shortcuts,
+            Action::PasteText {
+                text: "שלום me@example.com".to_owned(),
+            },
+        );
 
-        runner.run(shortcut.id).unwrap();
+        harness.runner.run(id).unwrap();
 
-        assert_eq!(output.sent(), ["שלום me@example.com"]);
+        assert_eq!(harness.output.sent(), ["שלום me@example.com"]);
     }
 
     #[test]
     fn unknown_shortcut_sends_nothing() {
-        let (runner, _, output) = runner_with_output();
+        let harness = harness(None);
 
-        let result = runner.run(ShortcutId::generate());
+        let result = harness.runner.run(ShortcutId::generate());
 
         assert!(matches!(result, Err(AppError::ShortcutNotFound(_))));
-        assert_eq!(output.sent(), Vec::<String>::new());
+        assert_eq!(harness.output.sent(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn fix_layout_replaces_the_selection_and_switches_the_language() {
+        let harness = harness(Some("akuo"));
+        let id = add(&harness.shortcuts, Action::FixLayout);
+
+        harness.runner.run(id).unwrap();
+
+        assert_eq!(harness.selection.replaced(), ["שלום"]);
+        assert_eq!(harness.layouts.activated(), [HEBREW]);
+    }
+
+    #[test]
+    fn fix_layout_without_a_selection_does_nothing() {
+        let harness = harness(None);
+        let id = add(&harness.shortcuts, Action::FixLayout);
+
+        harness.runner.run(id).unwrap();
+
+        assert_eq!(harness.selection.replaced(), Vec::<String>::new());
+        assert_eq!(harness.layouts.activated(), []);
+    }
+
+    #[test]
+    fn fix_layout_leaves_undetectable_text_alone() {
+        let harness = harness(Some("123"));
+        let id = add(&harness.shortcuts, Action::FixLayout);
+
+        harness.runner.run(id).unwrap();
+
+        assert_eq!(harness.selection.replaced(), Vec::<String>::new());
     }
 }

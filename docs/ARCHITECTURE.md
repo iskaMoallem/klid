@@ -103,11 +103,13 @@ No abbreviations except universal ones (`id`, `ui`).
 
 `services::ports` defines the traits that services depend on. `platform` and `storage` implement them. Tests implement them with in-memory fakes.
 
-| Port              | Responsibility                          | Implementation                             |
-| ----------------- | --------------------------------------- | ------------------------------------------ |
-| `SettingsStore`   | Load and save `Settings`                | `storage::JsonSettingsStore`               |
-| `HotkeyRegistrar` | Register and unregister global hotkeys  | `platform::windows::GlobalHotkeyRegistrar` |
-| `TextOutput`      | Deliver text to the focused application | `platform::windows::ClipboardTextOutput`   |
+| Port              | Responsibility                          | Implementation                              |
+| ----------------- | --------------------------------------- | ------------------------------------------- |
+| `SettingsStore`   | Load and save `Settings`                | `storage::JsonSettingsStore`                |
+| `HotkeyRegistrar` | Register and unregister global hotkeys  | `platform::windows::GlobalHotkeyRegistrar`  |
+| `TextOutput`      | Deliver text to the focused application | `platform::windows::ClipboardTextOutput`    |
+| `TextSelection`   | Read and replace the selected text      | `platform::windows::ClipboardTextSelection` |
+| `KeyboardLayouts` | Provide the layouts to convert between  | `platform::windows::WindowsKeyboardLayouts` |
 
 ---
 
@@ -130,6 +132,10 @@ src-tauri/src/
 │   ├── modifiers.rs
 │   ├── hotkey.rs
 │   ├── action.rs
+│   ├── layout/
+│   │   ├── mod.rs
+│   │   ├── keyboard_layout.rs
+│   │   └── layout_converter.rs
 │   ├── shortcut.rs
 │   └── settings.rs
 ├── services/
@@ -202,7 +208,7 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 | `Key`        | enum of physical keys, named after `KeyboardEvent.code` (`Digit2`, `KeyA`, `F23`) | Physical key, independent of keyboard layout                                                                                   |
 | `Modifiers`  | set of `Ctrl`, `Alt`, `Shift`, `Win`                                              |                                                                                                                                |
 | `Hotkey`     | `Modifiers` + `Key`                                                               | Parsed from and displayed as `Ctrl+Shift+Digit2`. Requires at least one of `Ctrl`, `Alt`, `Win`, unless the key is `F13`–`F24` |
-| `Action`     | enum: `PasteText { text }`                                                        | New behaviour is a new variant, never a flag                                                                                   |
+| `Action`     | enum: `PasteText { text }`, `FixLayout`                                           | New behaviour is a new variant, never a flag                                                                                   |
 | `ShortcutId` | newtype over a UUID                                                               |                                                                                                                                |
 | `Shortcut`   | `id`, `label`, `hotkey`, `action`, `is_enabled`                                   |                                                                                                                                |
 | `Settings`   | `version`, `shortcuts`, `has_completed_onboarding`, `launch_at_login`             | `version` increases with every format change, with a migration                                                                 |
@@ -219,7 +225,9 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 The registrar runs before the store, so a hotkey that is taken by another program is never saved.
 
 **Pressing a shortcut:**
-Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a worker thread → `TextOutput`.
+Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a worker thread → the ports the action needs (`TextOutput` for `PasteText`; `KeyboardLayouts` and `TextSelection` for `FixLayout`).
+
+**Fixing the layout:** `ActionRunner` reads the two layouts and the selected text, `LayoutConverter` detects the source layout and converts, `TextSelection` replaces the selection, and `KeyboardLayouts` switches the typing language to the target layout. See [decision 0004](decisions/0004-layout-map-from-windows.md).
 
 **Recording a hotkey in the UI:**
 `HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded.

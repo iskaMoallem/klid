@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { HotkeyRecorder } from "../../components/HotkeyRecorder";
 import { TextField } from "../../components/TextField";
 import { he } from "../../i18n/he";
+import { pastedText } from "../../lib/describeAction";
 import { errorMessage } from "../../lib/errorMessage";
 import { useAddShortcut, useUpdateShortcut } from "./useShortcuts";
 import "./ShortcutEditor.css";
@@ -30,7 +31,7 @@ function missingFieldMessage(label: string, hotkey: string | null, text: string)
 export function ShortcutEditor({ shortcut, onClose }: ShortcutEditorProps) {
   const [label, setLabel] = useState(shortcut?.label ?? "");
   const [hotkey, setHotkey] = useState<string | null>(shortcut?.hotkey ?? null);
-  const [text, setText] = useState(shortcut?.action.text ?? "");
+  const [text, setText] = useState(pastedText(shortcut?.action));
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const addShortcut = useAddShortcut();
   const updateShortcut = useUpdateShortcut();

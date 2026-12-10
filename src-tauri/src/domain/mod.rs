@@ -1,6 +1,7 @@
 mod action;
 mod hotkey;
 mod key;
+pub mod layout;
 mod modifiers;
 mod settings;
 mod shortcut;

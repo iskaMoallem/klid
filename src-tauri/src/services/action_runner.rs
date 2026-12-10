@@ -25,11 +25,11 @@ impl ActionRunner {
     pub fn run(&self, id: ShortcutId) -> AppResult<()> {
         match self.shortcuts.get(id)?.action {
             Action::PasteText { text } => self.ports.output.send_text(&text),
-            Action::FixLayout => self.fix_layout(),
+            Action::FixLayout { switch_language } => self.fix_layout(switch_language),
         }
     }
 
-    fn fix_layout(&self) -> AppResult<()> {
+    fn fix_layout(&self, switch_language: bool) -> AppResult<()> {
         let (first, second) = self.ports.layouts.conversion_pair()?;
         let Some(selected) = self.ports.selection.read()? else {
             return Ok(());
@@ -38,7 +38,10 @@ impl ActionRunner {
             return Ok(());
         };
         self.ports.selection.replace(&conversion.text)?;
-        self.ports.layouts.activate(conversion.target)
+        if switch_language {
+            self.ports.layouts.activate(conversion.target)?;
+        }
+        Ok(())
     }
 }
 
@@ -125,10 +128,14 @@ mod tests {
         assert_eq!(harness.output.sent(), Vec::<String>::new());
     }
 
+    const fn fix_layout(switch_language: bool) -> Action {
+        Action::FixLayout { switch_language }
+    }
+
     #[test]
     fn fix_layout_replaces_the_selection_and_switches_the_language() {
         let harness = harness(Some("akuo"));
-        let id = add(&harness.shortcuts, Action::FixLayout);
+        let id = add(&harness.shortcuts, fix_layout(true));
 
         harness.runner.run(id).unwrap();
 
@@ -137,9 +144,20 @@ mod tests {
     }
 
     #[test]
+    fn fix_layout_keeps_the_language_when_asked_to() {
+        let harness = harness(Some("akuo"));
+        let id = add(&harness.shortcuts, fix_layout(false));
+
+        harness.runner.run(id).unwrap();
+
+        assert_eq!(harness.selection.replaced(), ["שלום"]);
+        assert_eq!(harness.layouts.activated(), []);
+    }
+
+    #[test]
     fn fix_layout_without_a_selection_does_nothing() {
         let harness = harness(None);
-        let id = add(&harness.shortcuts, Action::FixLayout);
+        let id = add(&harness.shortcuts, fix_layout(true));
 
         harness.runner.run(id).unwrap();
 
@@ -150,7 +168,7 @@ mod tests {
     #[test]
     fn fix_layout_leaves_undetectable_text_alone() {
         let harness = harness(Some("123"));
-        let id = add(&harness.shortcuts, Action::FixLayout);
+        let id = add(&harness.shortcuts, fix_layout(true));
 
         harness.runner.run(id).unwrap();
 

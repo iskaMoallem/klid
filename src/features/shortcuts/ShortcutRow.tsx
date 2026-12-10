@@ -4,9 +4,9 @@ import type { Shortcut } from "../../bindings";
 import { Button } from "../../components/Button";
 import { Switch } from "../../components/Switch";
 import { he } from "../../i18n/he";
-import { describeAction } from "../../lib/describeAction";
 import { errorMessage } from "../../lib/errorMessage";
 import { formatHotkey } from "../../lib/formatHotkey";
+import { describeAction } from "./actions/describeAction";
 import { useRemoveShortcut, useSetShortcutEnabled } from "./useShortcuts";
 
 type ShortcutRowProps = {

@@ -1,4 +1,4 @@
-import type { AppError } from "../bindings";
+import type { Action, AppError } from "../bindings";
 
 export const he = {
   app: {
@@ -17,7 +17,19 @@ export const he = {
     enabled: "פעיל",
   },
   actions: {
+    types: {
+      pasteText: "הדבקת טקסט",
+      fixLayout: "תיקון שפה",
+    } satisfies Record<Action["type"], string>,
     fixLayout: "תיקון עברית↔אנגלית",
+    fixLayoutHint:
+      "מסמנים טקסט שהוקלד בשפה הלא נכונה, כמו akuo, ולוחצים על הצירוף. הטקסט יתוקן ל-שלום, וגם להפך.",
+    switchLanguage: "אחרי התיקון, להחליף גם את שפת המקלדת",
+  },
+  tools: {
+    title: "כלים",
+    notSet: "לא הוגדר צירוף",
+    editTitle: (name: string) => `הגדרת ${name}`,
   },
   editor: {
     newTitle: "קיצור חדש",

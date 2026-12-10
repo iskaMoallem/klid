@@ -53,7 +53,7 @@ export const tauriEvents = {
 };
 
 /* Types */
-export type Action = { type: "pasteText"; text: string } | { type: "fixLayout" };
+export type Action = { type: "pasteText"; text: string } | { type: "fixLayout"; switchLanguage: boolean };
 
 export type AppError = { kind: "InvalidHotkey"; detail: string } | { kind: "DuplicateHotkey"; detail: string } | { kind: "HotkeyTaken"; detail: string } | { kind: "ReservedHotkey"; detail: string } | { kind: "ShortcutNotFound"; detail: string } | { kind: "LayoutsUnavailable"; detail: string } | { kind: "Storage"; detail: string } | { kind: "Platform"; detail: string };
 

@@ -13,7 +13,7 @@ export const he = {
     loadFailed: "לא הצלחנו לטעון את הקיצורים.",
     edit: "עריכה",
     remove: "מחיקה",
-    confirmRemove: "למחוק את הקיצור?",
+    confirmRemove: (label: string) => `למחוק את הקיצור "${label}"?`,
     enabled: "פעיל",
     textPreviewLabel: "טקסט",
   },

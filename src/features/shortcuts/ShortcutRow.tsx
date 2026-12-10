@@ -44,7 +44,9 @@ export function ShortcutRow({ shortcut, onEdit }: ShortcutRowProps) {
       <div className="shortcut-row__actions">
         {isConfirmingRemoval ? (
           <>
-            <span className="shortcut-row__confirm">{he.shortcuts.confirmRemove}</span>
+            <span className="shortcut-row__confirm">
+              {he.shortcuts.confirmRemove(shortcut.label)}
+            </span>
             <Button
               variant="danger"
               disabled={removeShortcut.isPending}

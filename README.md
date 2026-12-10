@@ -4,12 +4,12 @@
 
 A lightweight Windows system-tray utility for people who type in Hebrew and English.
 
-> **Status:** early development. Stage 1, text snippets, works end to end.
+> **Status:** early development. Text snippets and the layout fixer work end to end.
 
 ## Features
 
 - **Text snippets:** paste saved text anywhere with a global hotkey. Shortcuts are managed from a Hebrew, right-to-left screen with a hotkey recorder, and run from the system tray.
-- **Layout fixer** _(planned):_ convert text typed in the wrong keyboard layout (`akuo` → `שלום`, and back).
+- **Layout fixer:** select text typed in the wrong keyboard layout and press a hotkey to convert it (`akuo` → `שלום`, and back).
 - **Password vault** _(planned):_ an encrypted, local-only store for secrets.
 
 ### What works today
@@ -17,6 +17,7 @@ A lightweight Windows system-tray utility for people who type in Hebrew and Engl
 - Add, edit, enable, disable and delete shortcuts that paste text in any program.
 - The clipboard is restored after each paste, and pasted text is kept out of Windows clipboard history.
 - Hotkeys taken by another program, used twice, or reserved for editing (`Ctrl+C`, `Alt+F4`, …) are refused with a clear message.
+- Fix text typed in the wrong layout, Hebrew ↔ English. The character map is read from the keyboard layouts installed in Windows, and the keyboard can switch to the corrected language as well.
 - Runs from the tray, starts with Windows on request, and keeps a single instance.
 
 ## Principles
@@ -41,7 +42,7 @@ A lightweight Windows system-tray utility for people who type in Hebrew and Engl
 - Windows 10/11
 - [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (Desktop development with C++)
 - [Rust](https://www.rust-lang.org/tools/install) (stable, MSVC toolchain)
-- [Node.js](https://nodejs.org) 20 or newer
+- [Node.js](https://nodejs.org) 26 or newer (see `.nvmrc`)
 
 For a step-by-step setup guide, see [docs/SETUP.md](docs/SETUP.md).
 

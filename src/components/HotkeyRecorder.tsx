@@ -18,7 +18,7 @@ type HotkeyRecorderProps = {
 export function HotkeyRecorder({ label, hotkey, onChange }: HotkeyRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const supportedKeys = useSupportedKeys().data ?? [];
-  useHotkeysPaused(isRecording);
+  const { hasResumeFailed } = useHotkeysPaused(isRecording);
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (!isRecording) {
@@ -60,7 +60,13 @@ export function HotkeyRecorder({ label, hotkey, onChange }: HotkeyRecorderProps)
           {hotkey === null ? he.recorder.record : he.recorder.rerecord}
         </span>
       </button>
-      <span className="hotkey-recorder__hint">{he.recorder.hint}</span>
+      {hasResumeFailed ? (
+        <span className="hotkey-recorder__error" role="alert">
+          {he.recorder.resumeFailed}
+        </span>
+      ) : (
+        <span className="hotkey-recorder__hint">{he.recorder.hint}</span>
+      )}
     </div>
   );
 }

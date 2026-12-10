@@ -45,3 +45,8 @@
   font-size: var(--font-size-small);
   color: var(--color-accent);
 }
+
+.hotkey-recorder__error {
+  font-size: var(--font-size-small);
+  color: var(--color-danger);
+}

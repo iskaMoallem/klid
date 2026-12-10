@@ -17,10 +17,6 @@ pub struct KeyboardLayout {
 }
 
 impl KeyboardLayout {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "platform reads the Windows layouts in stage 2b")
-    )]
     pub fn new(language: LanguageId, keys: impl IntoIterator<Item = (KeyStroke, char)>) -> Self {
         let mut keys: Vec<(KeyStroke, char)> = keys
             .into_iter()

@@ -3,7 +3,8 @@ use std::time::{Duration, Instant};
 
 use ::windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
-    KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_V,
+    KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_C, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
+    VK_V,
 };
 
 use crate::error::{AppError, AppResult};
@@ -31,11 +32,19 @@ pub fn wait_for_modifiers_release() -> AppResult<()> {
     Ok(())
 }
 
+pub fn send_copy() -> AppResult<()> {
+    send_control_combination(VK_C)
+}
+
 pub fn send_paste() -> AppResult<()> {
+    send_control_combination(VK_V)
+}
+
+fn send_control_combination(key: VIRTUAL_KEY) -> AppResult<()> {
     let inputs = [
         key_input(VK_CONTROL, KeyDirection::Down),
-        key_input(VK_V, KeyDirection::Down),
-        key_input(VK_V, KeyDirection::Up),
+        key_input(key, KeyDirection::Down),
+        key_input(key, KeyDirection::Up),
         key_input(VK_CONTROL, KeyDirection::Up),
     ];
     let input_size =
@@ -45,7 +54,7 @@ pub fn send_paste() -> AppResult<()> {
         Ok(())
     } else {
         Err(AppError::Platform(
-            "the paste key presses were blocked".to_owned(),
+            "the simulated key presses were blocked".to_owned(),
         ))
     }
 }

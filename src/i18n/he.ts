@@ -48,6 +48,7 @@ export const he = {
     ReservedHotkey:
       "זה צירוף של Windows או של עריכת טקסט, כמו העתקה והדבקה. כדאי להוסיף Shift או Alt, או לבחור צירוף אחר.",
     ShortcutNotFound: "הקיצור לא נמצא. ייתכן שכבר נמחק.",
+    LayoutsUnavailable: "כדי לתקן את השפה צריך להתקין ב-Windows מקלדת עברית ומקלדת אנגלית (ארה״ב).",
     Storage: "לא הצלחנו לשמור את ההגדרות.",
     Platform: "פעולה של Windows נכשלה.",
     unknown: "אירעה שגיאה לא צפויה.",

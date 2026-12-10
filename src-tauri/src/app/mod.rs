@@ -1,5 +1,4 @@
 mod launch;
-mod pending_platform;
 mod state;
 mod tray;
 mod window;
@@ -12,7 +11,9 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{Shortcut as PluginShortcut, ShortcutEvent, ShortcutState};
 
 use crate::commands;
-use crate::platform::windows::{ClipboardTextOutput, GlobalHotkeyRegistrar};
+use crate::platform::windows::{
+    ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, WindowsKeyboardLayouts,
+};
 use crate::services::ports::SettingsStore;
 use crate::services::{ActionPorts, ActionRunner, RegistrationFailure, ShortcutService};
 use crate::storage::JsonSettingsStore;
@@ -66,13 +67,12 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         registrar.clone(),
         loaded.settings,
     ));
-    let pending = Arc::new(pending_platform::PendingLayoutFixer);
     let runner = Arc::new(ActionRunner::new(
         shortcuts.clone(),
         ActionPorts {
             output: Arc::new(ClipboardTextOutput),
-            selection: pending.clone(),
-            layouts: pending,
+            selection: Arc::new(ClipboardTextSelection),
+            layouts: Arc::new(WindowsKeyboardLayouts::default()),
         },
     ));
     app.manage(shortcuts.clone());

@@ -1,0 +1,80 @@
+use std::thread;
+use std::time::{Duration, Instant};
+
+use ::windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
+    KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_V,
+};
+
+use crate::error::{AppError, AppResult};
+
+const MODIFIER_KEYS: [VIRTUAL_KEY; 5] = [VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN];
+const RELEASE_TIMEOUT: Duration = Duration::from_secs(2);
+const POLL_INTERVAL: Duration = Duration::from_millis(10);
+
+#[derive(Clone, Copy)]
+enum KeyDirection {
+    Down,
+    Up,
+}
+
+pub fn wait_for_modifiers_release() -> AppResult<()> {
+    let deadline = Instant::now() + RELEASE_TIMEOUT;
+    while MODIFIER_KEYS.into_iter().any(is_key_down) {
+        if Instant::now() >= deadline {
+            return Err(AppError::Platform(
+                "modifier keys were not released in time".to_owned(),
+            ));
+        }
+        thread::sleep(POLL_INTERVAL);
+    }
+    Ok(())
+}
+
+pub fn send_paste() -> AppResult<()> {
+    let inputs = [
+        key_input(VK_CONTROL, KeyDirection::Down),
+        key_input(VK_V, KeyDirection::Down),
+        key_input(VK_V, KeyDirection::Up),
+        key_input(VK_CONTROL, KeyDirection::Up),
+    ];
+    let input_size =
+        i32::try_from(size_of::<INPUT>()).map_err(|error| AppError::platform(&error))?;
+    let sent = send_inputs(&inputs, input_size);
+    if usize::try_from(sent).is_ok_and(|count| count == inputs.len()) {
+        Ok(())
+    } else {
+        Err(AppError::Platform(
+            "the paste key presses were blocked".to_owned(),
+        ))
+    }
+}
+
+fn key_input(key: VIRTUAL_KEY, direction: KeyDirection) -> INPUT {
+    let flags = match direction {
+        KeyDirection::Down => KEYBD_EVENT_FLAGS(0),
+        KeyDirection::Up => KEYEVENTF_KEYUP,
+    };
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: key,
+                dwFlags: flags,
+                ..KEYBDINPUT::default()
+            },
+        },
+    }
+}
+
+fn is_key_down(key: VIRTUAL_KEY) -> bool {
+    async_key_state(key) < 0
+}
+
+fn async_key_state(key: VIRTUAL_KEY) -> i16 {
+    unsafe { GetAsyncKeyState(i32::from(key.0)) }
+}
+
+fn send_inputs(inputs: &[INPUT], input_size: i32) -> u32 {
+    unsafe { SendInput(inputs, input_size) }
+}

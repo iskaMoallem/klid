@@ -17,6 +17,8 @@ pub enum AppError {
     ShortcutNotFound(String),
     #[error("storage failure: {0}")]
     Storage(String),
+    #[error("platform failure: {0}")]
+    Platform(String),
 }
 
 pub type AppResult<T> = Result<T, AppError>;
@@ -24,6 +26,10 @@ pub type AppResult<T> = Result<T, AppError>;
 impl AppError {
     pub fn storage(error: &impl Display) -> Self {
         Self::Storage(error.to_string())
+    }
+
+    pub fn platform(error: &impl Display) -> Self {
+        Self::Platform(error.to_string())
     }
 }
 

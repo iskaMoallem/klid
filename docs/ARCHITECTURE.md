@@ -31,7 +31,7 @@ Required attributes (`#![cfg_attr(...)]`, `#[derive(...)]`, `#[cfg(test)]`) are 
 ### No duplication
 
 - A type is defined once, in Rust. TypeScript types and command functions are generated into `src/bindings.ts`.
-- A user-facing string is defined once, in `src/i18n/he.ts`.
+- A user-facing string is defined once, in `src/i18n/he.ts`. The only exception is the native tray menu, which is built in Rust before any web view exists; its labels are constants in `app/tray.rs`.
 - A key name is defined once, in `domain::key`. The UI receives the list from Rust.
 - Shared logic is extracted the second time it appears, not the third.
 

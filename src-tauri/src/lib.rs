@@ -1,16 +1,13 @@
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the core is connected to the app layer in stage 1b"
-    )
+#![expect(
+    dead_code,
+    reason = "the shortcut editing API is called by UI commands added in stage 1c"
 )]
 
+mod app;
 mod domain;
 mod error;
+mod platform;
 mod services;
 mod storage;
 
-pub fn run() -> tauri::Result<()> {
-    tauri::Builder::default().run(tauri::generate_context!())
-}
+pub use app::run;

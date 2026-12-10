@@ -12,7 +12,9 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Klid",
+        "visible": false,
         "width": 800,
         "height": 600
       }

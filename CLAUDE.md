@@ -11,8 +11,8 @@
 
 ## מבנה
 
-- `src/`: קוד הממשק (React + TypeScript)
-- `src-tauri/src/`: קוד הליבה ב-Rust (`main.rs` נקודת כניסה, `lib.rs` הלוגיקה)
+- `src/`: קוד הממשק (React + TypeScript). `src/bindings.ts` נוצר אוטומטית מ-Rust בכל הרצת debug, ואסור לערוך אותו ידנית
+- `src-tauri/src/`: קוד הליבה ב-Rust, בשכבות `domain`, `services`, `storage`, `platform`, `commands` ו-`app`. הפירוט נמצא ב-ARCHITECTURE.md
 - `src-tauri/tauri.conf.json`: הגדרות האפליקציה
 - `src-tauri/capabilities/`: הרשאות שהממשק מקבל מהליבה
 - `docs/`: תיעוד (כולל `SETUP.md`, הכנת סביבת הפיתוח)
@@ -31,6 +31,7 @@
 - הרצה: `npm run tauri dev`
 - כל הבדיקות (לפני כל commit): `npm run check`
 - עיצוב קוד: `npm run format`
+- בדיקות ממשק: `npm run test`
 - בדיקות Rust: `npm run test:rust`
 - בנייה לשחרור: `npm run tauri build`
 

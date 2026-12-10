@@ -2,13 +2,20 @@
 
 A lightweight Windows system-tray utility for people who type in Hebrew and English.
 
-> **Status:** early development. The project scaffold is ready, and the features below are planned.
+> **Status:** early development. Stage 1, text snippets, works end to end.
 
 ## Features
 
-- **Text snippets:** paste saved text anywhere with a global hotkey.
-- **Layout fixer:** convert text typed in the wrong keyboard layout (`akuo` → `שלום`, and back).
+- **Text snippets:** paste saved text anywhere with a global hotkey. Shortcuts are managed from a Hebrew, right-to-left screen with a hotkey recorder, and run from the system tray.
+- **Layout fixer** _(planned):_ convert text typed in the wrong keyboard layout (`akuo` → `שלום`, and back).
 - **Password vault** _(planned):_ an encrypted, local-only store for secrets.
+
+### What works today
+
+- Add, edit, enable, disable and delete shortcuts that paste text in any program.
+- The clipboard is restored after each paste, and pasted text is kept out of Windows clipboard history.
+- Hotkeys taken by another program, used twice, or reserved for editing (`Ctrl+C`, `Alt+F4`, …) are refused with a clear message.
+- Runs from the tray, starts with Windows on request, and keeps a single instance.
 
 ## Principles
 
@@ -59,16 +66,17 @@ npm run tauri build
 | `npm run lint:rust`    | Clippy (Rust), warnings treated as errors         |
 | `npm run format`       | Formats all code (Prettier + rustfmt)             |
 | `npm run format:check` | Verifies formatting without changing files        |
+| `npm run test`         | UI unit tests (Vitest)                            |
 | `npm run test:rust`    | Rust unit tests                                   |
 
 ## Project structure
 
 ```
 klid/
-├── src/                  # UI (React + TypeScript)
+├── src/                  # UI (React + TypeScript); bindings.ts is generated
 ├── src-tauri/
 │   ├── src/              # Rust core
 │   ├── capabilities/     # Permissions granted to the UI
 │   └── tauri.conf.json   # App configuration
-└── docs/                 # Project documentation
+└── docs/                 # Architecture, decisions and setup
 ```

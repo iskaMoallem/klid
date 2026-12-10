@@ -41,3 +41,10 @@
 - הקוד עובר ESLint, Prettier, rustfmt ו-clippy (pedantic) בלי אזהרות.
 - הודעות commit לפי Conventional Commits (`feat:`, `fix:`, `chore:` וכו').
 - הממשק בעברית ומימין לשמאל (`dir="rtl"`).
+
+## זרימת עבודה
+
+- כל שלב או שינוי נבנה ב-branch משלו (`feat/<שם>`, `fix/<שם>`, `docs/<שם>`), ונפתח עבורו PR.
+- PR ממוזג ל-`main` רק אחרי שה-CI עובר והמשתמשת מאשרת. הריפו פרטי, ולכן GitHub לא אוכף את הכלל הזה, ושומרים עליו ידנית.
+- push, יצירת PR, מיזוג ושינוי הגדרות ב-GitHub נעשים רק אחרי אישור מפורש של המשתמשת.
+- גרסאות הכלים קבועות: Rust ב-`rust-toolchain.toml`, ו-Node ב-`.nvmrc`.

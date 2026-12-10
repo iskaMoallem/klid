@@ -56,7 +56,7 @@
   outline: 3px solid var(--color-focus);
 }
 
-.tool-item[data-enabled="false"] .tool-item__hotkey {
+.tool-item[data-active="false"] .tool-item__hotkey {
   opacity: 0.55;
 }
 

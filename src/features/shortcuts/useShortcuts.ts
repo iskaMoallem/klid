@@ -11,6 +11,13 @@ export function useShortcuts() {
   });
 }
 
+export function useRegistrationFailures() {
+  return useQuery({
+    queryKey: [...SHORTCUTS_QUERY_KEY, "failures"],
+    queryFn: () => commands.listRegistrationFailures(),
+  });
+}
+
 function useShortcutMutation<TVariables, TResult>(
   mutationFn: (variables: TVariables) => Promise<TResult>,
 ) {

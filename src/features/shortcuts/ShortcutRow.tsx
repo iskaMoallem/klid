@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Shortcut } from "../../bindings";
+import type { AppError, Shortcut } from "../../bindings";
 import { Button } from "../../components/Button";
 import { Switch } from "../../components/Switch";
 import { he } from "../../i18n/he";
@@ -11,10 +11,11 @@ import { useRemoveShortcut, useSetShortcutEnabled } from "./useShortcuts";
 
 type ShortcutRowProps = {
   shortcut: Shortcut;
+  failure: AppError | null;
   onEdit: (shortcut: Shortcut) => void;
 };
 
-export function ShortcutRow({ shortcut, onEdit }: ShortcutRowProps) {
+export function ShortcutRow({ shortcut, failure, onEdit }: ShortcutRowProps) {
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
   const setEnabled = useSetShortcutEnabled();
   const removeShortcut = useRemoveShortcut();
@@ -22,7 +23,7 @@ export function ShortcutRow({ shortcut, onEdit }: ShortcutRowProps) {
   const failedMutation = [setEnabled, removeShortcut].find((mutation) => mutation.isError);
 
   return (
-    <li className="shortcut-row" data-enabled={shortcut.isEnabled}>
+    <li className="shortcut-row" data-active={shortcut.isEnabled && failure === null}>
       <Switch
         label={he.shortcuts.enabled}
         isChecked={shortcut.isEnabled}
@@ -34,6 +35,11 @@ export function ShortcutRow({ shortcut, onEdit }: ShortcutRowProps) {
         <span className="shortcut-row__text" dir="auto" title={description}>
           {description}
         </span>
+        {failure !== null && (
+          <span className="shortcut-row__error">
+            {he.shortcuts.notWorking(errorMessage(failure))}
+          </span>
+        )}
         {failedMutation !== undefined && (
           <span className="shortcut-row__error" role="alert">
             {errorMessage(failedMutation.error)}

@@ -13,7 +13,9 @@ export const commands = {
 	setShortcutEnabled: (id: ShortcutId, isEnabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<Shortcut>("set_shortcut_enabled", { id, isEnabled }, options),
 	pauseHotkeys: (options?: InvokeOptions) => __TAURI_INVOKE<null>("pause_hotkeys", undefined, options),
 	resumeHotkeys: (options?: InvokeOptions) => __TAURI_INVOKE<RegistrationFailure[]>("resume_hotkeys", undefined, options),
+	listRegistrationFailures: (options?: InvokeOptions) => __TAURI_INVOKE<RegistrationFailure[]>("list_registration_failures", undefined, options),
 	listKeys: (options?: InvokeOptions) => __TAURI_INVOKE<Key[]>("list_keys", undefined, options),
+	startupReport: (options?: InvokeOptions) => __TAURI_INVOKE<StartupReport_Serialize>("startup_report", undefined, options),
 };
 
 /** Built-in Tauri events */
@@ -83,6 +85,16 @@ export type ShortcutDraft = {
 };
 
 export type ShortcutId = string;
+
+export type StartupReport = StartupReport_Serialize | StartupReport_Deserialize;
+
+export type StartupReport_Deserialize = {
+	corruptSettingsBackup?: string | null,
+};
+
+export type StartupReport_Serialize = {
+	corruptSettingsBackup: string | null,
+};
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

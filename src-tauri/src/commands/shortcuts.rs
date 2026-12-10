@@ -57,6 +57,11 @@ pub fn resume_hotkeys(service: Service<'_>) -> Vec<RegistrationFailure> {
 }
 
 #[tauri::command]
+pub fn list_registration_failures(service: Service<'_>) -> Vec<RegistrationFailure> {
+    service.registration_failures()
+}
+
+#[tauri::command]
 pub fn list_keys() -> Vec<Key> {
     Key::ALL.to_vec()
 }

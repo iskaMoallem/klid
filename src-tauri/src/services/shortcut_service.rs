@@ -15,7 +15,7 @@ pub struct ShortcutDraft {
     pub action: Action,
 }
 
-#[derive(Debug, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RegistrationFailure {
     pub shortcut_id: ShortcutId,
@@ -31,6 +31,13 @@ pub struct ShortcutService {
 struct State {
     settings: Settings,
     is_paused: bool,
+    failures: Vec<RegistrationFailure>,
+}
+
+impl State {
+    fn forget_failure(&mut self, id: ShortcutId) {
+        self.failures.retain(|failure| failure.shortcut_id != id);
+    }
 }
 
 impl ShortcutService {
@@ -45,6 +52,7 @@ impl ShortcutService {
             state: Mutex::new(State {
                 settings,
                 is_paused: false,
+                failures: Vec::new(),
             }),
         }
     }
@@ -59,9 +67,14 @@ impl ShortcutService {
         Ok(state.settings.shortcuts[index].clone())
     }
 
-    pub fn register_enabled(&self) -> Vec<RegistrationFailure> {
-        let state = self.lock();
-        self.register_each(enabled_shortcuts(&state.settings))
+    pub fn register_enabled(&self) {
+        let mut guard = self.lock();
+        let state = &mut *guard;
+        state.failures = self.register_each(enabled_shortcuts(&state.settings));
+    }
+
+    pub fn registration_failures(&self) -> Vec<RegistrationFailure> {
+        self.lock().failures.clone()
     }
 
     pub fn add(&self, draft: ShortcutDraft) -> AppResult<Shortcut> {
@@ -110,6 +123,9 @@ impl ShortcutService {
                 let _ = self.rebind(is_paused, &updated, &current);
             }
         })?;
+        if current.hotkey != updated.hotkey {
+            state.forget_failure(id);
+        }
         Ok(updated)
     }
 
@@ -128,7 +144,9 @@ impl ShortcutService {
             if removed.is_enabled {
                 self.activate_quietly(is_paused, &removed);
             }
-        })
+        })?;
+        state.forget_failure(id);
+        Ok(())
     }
 
     pub fn set_enabled(&self, id: ShortcutId, is_enabled: bool) -> AppResult<Shortcut> {
@@ -150,6 +168,7 @@ impl ShortcutService {
         self.save_or_undo(&mut state, next, || {
             let _ = self.apply_enabled_state(is_paused, &current);
         })?;
+        state.forget_failure(id);
         Ok(toggled)
     }
 
@@ -169,7 +188,9 @@ impl ShortcutService {
             return Vec::new();
         }
         state.is_paused = false;
-        self.register_each(enabled_shortcuts(&state.settings))
+        let state = &mut *state;
+        state.failures = self.register_each(enabled_shortcuts(&state.settings));
+        state.failures.clone()
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -373,13 +394,46 @@ mod tests {
         };
         let service = ShortcutService::new(store.clone(), registrar.clone(), settings);
 
-        let failures = service.register_enabled();
+        service.register_enabled();
 
+        let failures = service.registration_failures();
         assert_eq!(failures.len(), 1);
         assert!(matches!(failures[0].error, AppError::ReservedHotkey(_)));
         assert!(registrar.registered().is_empty());
         service.remove(reserved.id).unwrap();
         assert_eq!(service.list(), []);
+        assert!(service.registration_failures().is_empty());
+    }
+
+    #[test]
+    fn moving_a_failed_shortcut_to_a_free_hotkey_clears_its_failure() {
+        let store = Arc::new(FakeStore::new());
+        let registrar = Arc::new(FakeRegistrar::new());
+        let reserved = Shortcut {
+            id: ShortcutId::generate(),
+            label: "Copy".to_owned(),
+            hotkey: hotkey("Ctrl+KeyC"),
+            action: Action::PasteText {
+                text: "x".to_owned(),
+            },
+            is_enabled: true,
+        };
+        let settings = Settings {
+            shortcuts: vec![reserved.clone()],
+            ..Settings::default()
+        };
+        let service = ShortcutService::new(store, registrar.clone(), settings);
+        service.register_enabled();
+
+        service
+            .update(reserved.id, draft("Ctrl+Shift+KeyC"))
+            .unwrap();
+
+        assert!(service.registration_failures().is_empty());
+        assert_eq!(
+            registrar.registered().get(&hotkey("Ctrl+Shift+KeyC")),
+            Some(&reserved.id)
+        );
     }
 
     #[test]
@@ -522,11 +576,28 @@ mod tests {
         let blocked = Arc::new(FakeRegistrar::with_taken(shortcut.hotkey));
         let restarted = ShortcutService::new(store.clone(), blocked, store.saved().unwrap());
 
-        let failures = restarted.register_enabled();
+        restarted.register_enabled();
 
+        let failures = restarted.registration_failures();
         assert_eq!(failures.len(), 1);
         assert_eq!(failures[0].shortcut_id, shortcut.id);
         assert!(matches!(failures[0].error, AppError::HotkeyTaken(_)));
+    }
+
+    #[test]
+    fn disabling_a_failed_shortcut_clears_its_failure() {
+        let store = Arc::new(FakeStore::new());
+        let registrar = Arc::new(FakeRegistrar::new());
+        let shortcut = service(&store, &registrar)
+            .add(draft("Ctrl+Shift+Digit2"))
+            .unwrap();
+        let blocked = Arc::new(FakeRegistrar::with_taken(shortcut.hotkey));
+        let restarted = ShortcutService::new(store.clone(), blocked, store.saved().unwrap());
+        restarted.register_enabled();
+
+        restarted.set_enabled(shortcut.id, false).unwrap();
+
+        assert!(restarted.registration_failures().is_empty());
     }
 
     #[test]

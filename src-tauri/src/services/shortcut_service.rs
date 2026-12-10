@@ -1,17 +1,22 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
 use crate::domain::{Action, Hotkey, Settings, Shortcut, ShortcutId};
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{HotkeyRegistrar, SettingsStore};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub struct ShortcutDraft {
     pub label: String,
     pub hotkey: Hotkey,
     pub action: Action,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub struct RegistrationFailure {
     pub shortcut_id: ShortcutId,
     pub error: AppError,
@@ -61,7 +66,7 @@ impl ShortcutService {
 
     pub fn add(&self, draft: ShortcutDraft) -> AppResult<Shortcut> {
         let mut state = self.lock();
-        ensure_hotkey_is_free(&state.settings, draft.hotkey, None)?;
+        ensure_hotkey_is_available(&state.settings, draft.hotkey, None)?;
         let shortcut = Shortcut {
             id: ShortcutId::generate(),
             label: draft.label,
@@ -83,7 +88,7 @@ impl ShortcutService {
     pub fn update(&self, id: ShortcutId, draft: ShortcutDraft) -> AppResult<Shortcut> {
         let mut state = self.lock();
         let index = position_of(&state.settings, id)?;
-        ensure_hotkey_is_free(&state.settings, draft.hotkey, Some(id))?;
+        ensure_hotkey_is_available(&state.settings, draft.hotkey, Some(id))?;
         let current = state.settings.shortcuts[index].clone();
         let updated = Shortcut {
             id,
@@ -191,8 +196,7 @@ impl ShortcutService {
     ) -> Vec<RegistrationFailure> {
         shortcuts
             .filter_map(|shortcut| {
-                self.registrar
-                    .register(shortcut.hotkey, shortcut.id)
+                self.register(shortcut)
                     .err()
                     .map(|error| RegistrationFailure {
                         shortcut_id: shortcut.id,
@@ -202,8 +206,13 @@ impl ShortcutService {
             .collect()
     }
 
+    fn register(&self, shortcut: &Shortcut) -> AppResult<()> {
+        ensure_hotkey_is_not_reserved(shortcut.hotkey)?;
+        self.registrar.register(shortcut.hotkey, shortcut.id)
+    }
+
     fn activate(&self, is_paused: bool, shortcut: &Shortcut) -> AppResult<()> {
-        self.registrar.register(shortcut.hotkey, shortcut.id)?;
+        self.register(shortcut)?;
         if is_paused {
             self.registrar.unregister(shortcut.hotkey)
         } else {
@@ -250,6 +259,23 @@ fn position_of(settings: &Settings, id: ShortcutId) -> AppResult<usize> {
         .ok_or_else(|| AppError::ShortcutNotFound(id.to_string()))
 }
 
+fn ensure_hotkey_is_available(
+    settings: &Settings,
+    hotkey: Hotkey,
+    owner: Option<ShortcutId>,
+) -> AppResult<()> {
+    ensure_hotkey_is_not_reserved(hotkey)?;
+    ensure_hotkey_is_free(settings, hotkey, owner)
+}
+
+fn ensure_hotkey_is_not_reserved(hotkey: Hotkey) -> AppResult<()> {
+    if hotkey.is_reserved_by_system() {
+        Err(AppError::ReservedHotkey(hotkey.to_string()))
+    } else {
+        Ok(())
+    }
+}
+
 fn ensure_hotkey_is_free(
     settings: &Settings,
     hotkey: Hotkey,
@@ -278,7 +304,7 @@ mod tests {
     use std::sync::Arc;
 
     use super::{ShortcutDraft, ShortcutService};
-    use crate::domain::{Action, Hotkey, Settings, ShortcutId};
+    use crate::domain::{Action, Hotkey, Settings, Shortcut, ShortcutId};
     use crate::error::AppError;
     use crate::services::fakes::{FakeRegistrar, FakeStore};
 
@@ -313,6 +339,47 @@ mod tests {
             Some(&shortcut.id)
         );
         assert_eq!(store.saved().unwrap().shortcuts, [shortcut]);
+    }
+
+    #[test]
+    fn add_rejects_reserved_hotkey_without_registering_or_saving() {
+        let store = Arc::new(FakeStore::new());
+        let registrar = Arc::new(FakeRegistrar::new());
+        let service = service(&store, &registrar);
+
+        let error = service.add(draft("Ctrl+KeyC")).unwrap_err();
+
+        assert!(matches!(error, AppError::ReservedHotkey(_)));
+        assert!(registrar.registered().is_empty());
+        assert_eq!(store.saved(), None);
+    }
+
+    #[test]
+    fn register_enabled_skips_a_stored_reserved_hotkey_and_it_can_still_be_removed() {
+        let store = Arc::new(FakeStore::new());
+        let registrar = Arc::new(FakeRegistrar::new());
+        let reserved = Shortcut {
+            id: ShortcutId::generate(),
+            label: "Copy".to_owned(),
+            hotkey: hotkey("Ctrl+KeyC"),
+            action: Action::PasteText {
+                text: "x".to_owned(),
+            },
+            is_enabled: true,
+        };
+        let settings = Settings {
+            shortcuts: vec![reserved.clone()],
+            ..Settings::default()
+        };
+        let service = ShortcutService::new(store.clone(), registrar.clone(), settings);
+
+        let failures = service.register_enabled();
+
+        assert_eq!(failures.len(), 1);
+        assert!(matches!(failures[0].error, AppError::ReservedHotkey(_)));
+        assert!(registrar.registered().is_empty());
+        service.remove(reserved.id).unwrap();
+        assert_eq!(service.list(), []);
     }
 
     #[test]

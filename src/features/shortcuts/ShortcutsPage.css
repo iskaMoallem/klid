@@ -1,0 +1,27 @@
+.shortcuts-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.shortcuts-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.shortcuts-page__title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: 600;
+}
+
+.shortcuts-page__subtitle,
+.shortcuts-page__status {
+  margin: 0;
+  color: var(--color-text-muted);
+}

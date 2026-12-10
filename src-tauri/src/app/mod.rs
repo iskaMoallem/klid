@@ -10,6 +10,7 @@ use std::thread;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{Shortcut as PluginShortcut, ShortcutEvent, ShortcutState};
 
+use crate::commands;
 use crate::platform::windows::{ClipboardTextOutput, GlobalHotkeyRegistrar};
 use crate::services::ports::SettingsStore;
 use crate::services::{ActionRunner, RegistrationFailure, ShortcutService};
@@ -18,6 +19,7 @@ use launch::{AUTOSTART_ARGUMENT, LaunchMode};
 use state::AppState;
 
 pub fn run() -> tauri::Result<()> {
+    let commands = commands::builder();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             window::show_main_window(app);
@@ -32,7 +34,13 @@ pub fn run() -> tauri::Result<()> {
                 .with_handler(handle_hotkey)
                 .build(),
         )
-        .setup(|app| start(app.handle()))
+        .invoke_handler(commands.invoke_handler())
+        .setup(move |app| {
+            if cfg!(debug_assertions) {
+                commands::export_bindings(&commands, commands::BINDINGS_PATH)?;
+            }
+            start(app.handle())
+        })
         .on_window_event(window::hide_instead_of_closing)
         .run(tauri::generate_context!())
 }
@@ -42,6 +50,12 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         app.path().app_config_dir()?,
     ));
     let loaded = store.load()?;
+    if let Some(backup) = &loaded.corrupt_backup {
+        eprintln!(
+            "settings file was corrupt and was moved to {}",
+            backup.display()
+        );
+    }
     let arguments: Vec<String> = std::env::args().collect();
     let launch_mode = LaunchMode::detect(&loaded.settings, &arguments);
 
@@ -55,11 +69,8 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         shortcuts.clone(),
         Arc::new(ClipboardTextOutput),
     ));
-    app.manage(AppState {
-        shortcuts: shortcuts.clone(),
-        runner,
-        registrar,
-    });
+    app.manage(shortcuts.clone());
+    app.manage(AppState { runner, registrar });
 
     report_registration_failures(&shortcuts.register_enabled());
     tray::create_tray(app)?;

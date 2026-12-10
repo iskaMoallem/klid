@@ -1,0 +1,51 @@
+import type { AppError } from "../bindings";
+
+export const he = {
+  app: {
+    name: "Klid",
+  },
+  shortcuts: {
+    title: "קיצורי מקשים",
+    subtitle: "כל קיצור מדביק טקסט קבוע בכל תוכנה.",
+    add: "קיצור חדש",
+    empty: "עדיין אין קיצורים. אפשר להוסיף את הראשון.",
+    loading: "טוען…",
+    loadFailed: "לא הצלחנו לטעון את הקיצורים.",
+    edit: "עריכה",
+    remove: "מחיקה",
+    confirmRemove: "למחוק את הקיצור?",
+    enabled: "פעיל",
+    textPreviewLabel: "טקסט",
+  },
+  editor: {
+    newTitle: "קיצור חדש",
+    editTitle: "עריכת קיצור",
+    label: "שם",
+    labelPlaceholder: "למשל: כתובת מייל",
+    hotkey: "צירוף מקשים",
+    text: "טקסט להדבקה",
+    save: "שמירה",
+    cancel: "ביטול",
+    missingLabel: "צריך לתת שם לקיצור.",
+    missingHotkey: "צריך להקליט צירוף מקשים.",
+    missingText: "צריך למלא טקסט להדבקה.",
+  },
+  recorder: {
+    record: "הקלטה",
+    rerecord: "הקלטה מחדש",
+    listening: "לוחצים עכשיו על הצירוף…",
+    empty: "לא נבחר צירוף",
+    hint: "צירוף עם Ctrl, Alt או Win, או מקש F13 עד F24 לבד. Esc לביטול.",
+  },
+  errors: {
+    InvalidHotkey: "הצירוף לא תקין. צריך לכלול Ctrl, Alt או Win, או מקש F13 עד F24.",
+    DuplicateHotkey: "הצירוף הזה כבר משמש קיצור אחר ב-Klid.",
+    HotkeyTaken: "הצירוף תפוס על ידי Windows או תוכנה אחרת. כדאי לבחור צירוף אחר.",
+    ReservedHotkey:
+      "זה צירוף של Windows או של עריכת טקסט, כמו העתקה והדבקה. כדאי להוסיף Shift או Alt, או לבחור צירוף אחר.",
+    ShortcutNotFound: "הקיצור לא נמצא. ייתכן שכבר נמחק.",
+    Storage: "לא הצלחנו לשמור את ההגדרות.",
+    Platform: "פעולה של Windows נכשלה.",
+    unknown: "אירעה שגיאה לא צפויה.",
+  } satisfies Record<AppError["kind"] | "unknown", string>,
+} as const;

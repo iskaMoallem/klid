@@ -1,10 +1,11 @@
 use std::fmt::Display;
 
 use serde::Serialize;
+use specta::Type;
 
 use crate::domain::HotkeyError;
 
-#[derive(Debug, thiserror::Error, Serialize)]
+#[derive(Debug, thiserror::Error, Serialize, Type)]
 #[serde(tag = "kind", content = "detail")]
 pub enum AppError {
     #[error("invalid hotkey: {0}")]
@@ -13,6 +14,8 @@ pub enum AppError {
     DuplicateHotkey(String),
     #[error("hotkey already taken by another program: {0}")]
     HotkeyTaken(String),
+    #[error("hotkey is reserved for system and editing commands: {0}")]
+    ReservedHotkey(String),
     #[error("shortcut not found: {0}")]
     ShortcutNotFound(String),
     #[error("storage failure: {0}")]

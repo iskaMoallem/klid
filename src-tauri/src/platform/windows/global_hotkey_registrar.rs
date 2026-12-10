@@ -51,7 +51,9 @@ impl HotkeyRegistrar for GlobalHotkeyRegistrar {
 
     fn unregister(&self, hotkey: Hotkey) -> AppResult<()> {
         let plugin_shortcut = to_plugin_shortcut(hotkey)?;
-        self.bindings().remove(&plugin_shortcut.id());
+        if self.bindings().remove(&plugin_shortcut.id()).is_none() {
+            return Ok(());
+        }
         self.app
             .global_shortcut()
             .unregister(plugin_shortcut)

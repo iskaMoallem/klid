@@ -2,14 +2,16 @@ use std::fmt;
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
 use super::key::Key;
 use super::modifiers::{Modifier, Modifiers};
 
 const SEPARATOR: char = '+';
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 #[serde(try_from = "String", into = "String")]
+#[specta(type = String)]
 pub struct Hotkey {
     modifiers: Modifiers,
     key: Key,
@@ -42,7 +44,31 @@ impl Hotkey {
     pub const fn key(self) -> Key {
         self.key
     }
+
+    #[must_use]
+    pub fn is_reserved_by_system(self) -> bool {
+        let only_ctrl = Modifiers::default().with(Modifier::Ctrl);
+        let only_alt = Modifiers::default().with(Modifier::Alt);
+        (self.modifiers == only_ctrl && CTRL_EDITING_KEYS.contains(&self.key))
+            || (self.modifiers == only_alt && self.key == Key::F4)
+    }
 }
+
+const CTRL_EDITING_KEYS: [Key; 13] = [
+    Key::KeyA,
+    Key::KeyC,
+    Key::KeyF,
+    Key::KeyN,
+    Key::KeyO,
+    Key::KeyP,
+    Key::KeyS,
+    Key::KeyT,
+    Key::KeyV,
+    Key::KeyW,
+    Key::KeyX,
+    Key::KeyY,
+    Key::KeyZ,
+];
 
 impl FromStr for Hotkey {
     type Err = HotkeyError;
@@ -167,6 +193,31 @@ mod tests {
             "Ctrl+Ctrl+KeyA".parse::<Hotkey>(),
             Err(HotkeyError::DuplicateModifier(Modifier::Ctrl))
         );
+    }
+
+    #[test]
+    fn editing_and_window_shortcuts_are_reserved() {
+        for text in ["Ctrl+KeyC", "Ctrl+KeyV", "Ctrl+KeyZ", "Alt+F4"] {
+            assert!(
+                text.parse::<Hotkey>().unwrap().is_reserved_by_system(),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn extra_modifiers_are_not_reserved() {
+        for text in [
+            "Ctrl+Shift+KeyC",
+            "Ctrl+Alt+KeyV",
+            "Ctrl+Digit2",
+            "Ctrl+Alt+F4",
+        ] {
+            assert!(
+                !text.parse::<Hotkey>().unwrap().is_reserved_by_system(),
+                "{text}"
+            );
+        }
     }
 
     #[test]

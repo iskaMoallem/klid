@@ -1,0 +1,78 @@
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcut-list__empty {
+  margin: 0;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.shortcut-row[data-enabled="false"] .shortcut-row__details,
+.shortcut-row[data-enabled="false"] .shortcut-row__hotkey {
+  opacity: 0.55;
+}
+
+.shortcut-row__details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shortcut-row__label {
+  font-weight: 600;
+}
+
+.shortcut-row__text {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcut-row__error {
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+}
+
+.shortcut-row__hotkey {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-small);
+}
+
+.shortcut-row__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shortcut-row__confirm {
+  font-size: var(--font-size-small);
+}

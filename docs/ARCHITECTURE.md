@@ -90,8 +90,8 @@ No abbreviations except universal ones (`id`, `ui`).
 
 | Layer      | Knows about                                         | Never knows about                   |
 | ---------- | --------------------------------------------------- | ----------------------------------- |
-| `domain`   | `std`, `serde`                                      | Tauri, Windows, files, other layers |
-| `services` | `domain`, its own `ports`                           | Tauri, Windows, files               |
+| `domain`   | `std`, `serde`, `specta`                            | Tauri, Windows, files, other layers |
+| `services` | `domain`, its own `ports`, `serde`, `specta`        | Tauri, Windows, files               |
 | `storage`  | `domain`, `services::ports`                         | Tauri, Windows                      |
 | `platform` | `domain`, `services::ports`, Windows, Tauri plugins | `storage`, `commands`               |
 | `commands` | `services`, `domain`, `error`                       | `platform`, `storage`               |
@@ -171,13 +171,25 @@ src/
 │   ├── Button.tsx
 │   ├── TextField.tsx
 │   └── Switch.tsx
+├── hooks/
+│   ├── useSupportedKeys.ts
+│   └── useHotkeysPaused.ts
 ├── lib/
-│   └── formatHotkey.ts
+│   ├── formatHotkey.ts
+│   ├── readHotkey.ts
+│   └── errorMessage.ts
 ├── i18n/
 │   └── he.ts
 └── styles/
-    └── tokens.css
+    ├── tokens.css
+    └── global.css
 ```
+
+A component's styles sit beside it in `Name.css`, use only the variables from `tokens.css`, and use logical properties (`inset-inline-start`, `text-align: start`) so the layout follows `dir="rtl"`.
+
+### Bindings
+
+`commands::builder` lists every command once. A debug run writes `src/bindings.ts` from it, and a Rust test fails when the committed file is stale. See [decision 0003](decisions/0003-generated-bindings.md).
 
 Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the end of the file, TypeScript in `Name.test.ts` beside `Name.ts`.
 
@@ -198,6 +210,8 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 ---
 
 ## Data flow
+
+**Reserved hotkeys:** Ctrl with A, C, F, N, O, P, S, T, V, W, X, Y or Z, and Alt+F4, are editing and window commands that every program relies on. `Hotkey::is_reserved_by_system` defines them, and `ShortcutService` refuses to save or register them. The rule is not part of parsing, so an older settings file that contains one still loads, and the shortcut is skipped at registration. Overriding a system shortcut is a separate, explicit feature.
 
 **Changing a shortcut:**
 `ShortcutEditor` → `useShortcuts` → generated command → `commands::shortcuts` → `ShortcutService` → validate → `HotkeyRegistrar` → `SettingsStore` → result back to the UI.
@@ -221,6 +235,7 @@ Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a wor
 | `InvalidHotkey`    | The hotkey breaks a domain rule            |
 | `DuplicateHotkey`  | Another Klid shortcut already uses it      |
 | `HotkeyTaken`      | Windows or another program already owns it |
+| `ReservedHotkey`   | The hotkey is a system or editing command  |
 | `ShortcutNotFound` | Unknown `ShortcutId`                       |
 | `Storage`          | Settings could not be read or written      |
 | `Platform`         | A Windows call failed                      |

@@ -82,3 +82,16 @@ klid/
 │   └── tauri.conf.json   # App configuration
 └── docs/                 # Architecture, decisions and setup
 ```
+
+## Contributing
+
+1. Create a branch for each change: `feat/<name>`, `fix/<name>` or `docs/<name>`.
+2. Run `npm run check` before every commit.
+3. Write commit messages in [Conventional Commits](https://www.conventionalcommits.org) style (`feat:`, `fix:`, `docs:`, `chore:`…).
+4. Open a pull request. It is merged only after CI passes and the change is reviewed.
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first: it defines the layers and code rules, and [docs/decisions/](docs/decisions/) explains why.
+
+## License
+
+[MIT](LICENSE)

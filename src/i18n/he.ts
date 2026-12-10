@@ -15,7 +15,6 @@ export const he = {
     remove: "מחיקה",
     confirmRemove: (label: string) => `למחוק את הקיצור "${label}"?`,
     enabled: "פעיל",
-    textPreviewLabel: "טקסט",
   },
   editor: {
     newTitle: "קיצור חדש",

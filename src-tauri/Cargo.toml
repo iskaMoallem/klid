@@ -2,6 +2,7 @@
 name = "klid"
 version = "0.1.0"
 description = "System-tray text expander and keyboard-layout fixer for Windows"
+license = "MIT"
 edition = "2024"
 publish = false
 

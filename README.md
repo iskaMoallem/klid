@@ -1,5 +1,7 @@
 # Klid
 
+[![Check](https://github.com/iskaMoallem/klid/actions/workflows/check.yml/badge.svg)](https://github.com/iskaMoallem/klid/actions/workflows/check.yml)
+
 A lightweight Windows system-tray utility for people who type in Hebrew and English.
 
 > **Status:** early development. Stage 1, text snippets, works end to end.

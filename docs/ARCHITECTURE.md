@@ -154,6 +154,7 @@ src-tauri/src/
 │       ├── clipboard_text_output.rs
 │       ├── clipboard_text_selection.rs
 │       ├── clipboard.rs
+│       ├── clipboard_snapshot.rs
 │       ├── keyboard.rs
 │       └── keyboard_layouts.rs
 └── commands/
@@ -238,7 +239,7 @@ Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a wor
 
 **Fixing the layout:** `ActionRunner` reads the two layouts and the selected text, `LayoutConverter` detects the source layout and converts, `TextSelection` replaces the selection, and, when `switch_language` is set, `KeyboardLayouts` switches the keyboard of the foreground window to the target layout. See [decision 0004](decisions/0004-layout-map-from-windows.md).
 
-**The clipboard:** pasting and reading the selection both go through `platform::windows::clipboard`. A `ClipboardSnapshot` saves the clipboard text first and restores it on `Drop`, so it is restored even when the action fails. The selection is read by sending `Ctrl+C` and waiting for `GetClipboardSequenceNumber` to change. No change means nothing was selected.
+**The clipboard:** pasting and reading the selection both go through `platform::windows::clipboard`. A `ClipboardSnapshot` saves every clipboard format first (text, formatting, images, files) and restores it on `Drop`, so it is restored even when the action fails. See [decision 0005](decisions/0005-restore-every-clipboard-format.md). The selection is read by sending `Ctrl+C` and waiting for `GetClipboardSequenceNumber` to change. No change means nothing was selected.
 
 **Recording a hotkey in the UI:**
 `HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded.

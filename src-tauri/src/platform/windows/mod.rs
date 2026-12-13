@@ -1,8 +1,9 @@
+mod clipboard;
 #[expect(
     unsafe_code,
-    reason = "reading the clipboard sequence number requires a Win32 FFI call"
+    reason = "saving and restoring every clipboard format requires Win32 FFI calls"
 )]
-mod clipboard;
+mod clipboard_snapshot;
 mod clipboard_text_output;
 mod clipboard_text_selection;
 mod global_hotkey_registrar;

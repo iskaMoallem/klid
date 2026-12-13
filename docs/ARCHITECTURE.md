@@ -103,13 +103,16 @@ No abbreviations except universal ones (`id`, `ui`).
 
 `services::ports` defines the traits that services depend on. `platform` and `storage` implement them. Tests implement them with in-memory fakes.
 
-| Port              | Responsibility                          | Implementation                              |
-| ----------------- | --------------------------------------- | ------------------------------------------- |
-| `SettingsStore`   | Load and save `Settings`                | `storage::JsonSettingsStore`                |
-| `HotkeyRegistrar` | Register and unregister global hotkeys  | `platform::windows::GlobalHotkeyRegistrar`  |
-| `TextOutput`      | Deliver text to the focused application | `platform::windows::ClipboardTextOutput`    |
-| `TextSelection`   | Read and replace the selected text      | `platform::windows::ClipboardTextSelection` |
-| `KeyboardLayouts` | Provide the layouts to convert between  | `platform::windows::WindowsKeyboardLayouts` |
+| Port                 | Responsibility                            | Implementation                              |
+| -------------------- | ----------------------------------------- | ------------------------------------------- |
+| `SettingsStore`      | Load and save `Settings`                  | `storage::JsonSettingsStore`                |
+| `HotkeyRegistrar`    | Register and unregister global hotkeys    | `platform::windows::GlobalHotkeyRegistrar`  |
+| `TextOutput`         | Deliver text to the focused application   | `platform::windows::ClipboardTextOutput`    |
+| `TextSelection`      | Read and replace the selected text        | `platform::windows::ClipboardTextSelection` |
+| `KeyboardLayouts`    | Provide the layouts to convert between    | `platform::windows::WindowsKeyboardLayouts` |
+| `TaskbarThemeSource` | Read the taskbar theme and report changes | `platform::windows::RegistryTaskbarTheme`   |
+
+The tray icon follows the taskbar: a black key on a light taskbar, a white key on a dark one. See [decision 0006](decisions/0006-icons.md).
 
 ---
 
@@ -137,7 +140,8 @@ src-tauri/src/
 │   │   ├── keyboard_layout.rs
 │   │   └── layout_converter.rs
 │   ├── shortcut.rs
-│   └── settings.rs
+│   ├── settings.rs
+│   └── taskbar_theme.rs
 ├── services/
 │   ├── mod.rs
 │   ├── ports.rs
@@ -156,7 +160,8 @@ src-tauri/src/
 │       ├── clipboard.rs
 │       ├── clipboard_snapshot.rs
 │       ├── keyboard.rs
-│       └── keyboard_layouts.rs
+│       ├── keyboard_layouts.rs
+│       └── registry_taskbar_theme.rs
 └── commands/
     ├── mod.rs
     └── shortcuts.rs

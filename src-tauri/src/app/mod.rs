@@ -12,9 +12,10 @@ use tauri_plugin_global_shortcut::{Shortcut as PluginShortcut, ShortcutEvent, Sh
 
 use crate::commands;
 use crate::platform::windows::{
-    ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, WindowsKeyboardLayouts,
+    ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, RegistryTaskbarTheme,
+    WindowsKeyboardLayouts,
 };
-use crate::services::ports::SettingsStore;
+use crate::services::ports::{SettingsStore, TaskbarThemeSource};
 use crate::services::{ActionPorts, ActionRunner, ShortcutService, StartupReport};
 use crate::storage::JsonSettingsStore;
 use launch::{AUTOSTART_ARGUMENT, LaunchMode};
@@ -79,7 +80,14 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     app.manage(shortcuts);
     app.manage(AppState { runner, registrar });
 
-    tray::create_tray(app)?;
+    let taskbar = RegistryTaskbarTheme;
+    tray::create_tray(app, taskbar.current())?;
+    let handle = app.clone();
+    if let Err(error) = taskbar.watch(Box::new(move |theme| {
+        tray::follow_taskbar_theme(&handle, theme);
+    })) {
+        eprintln!("the taskbar theme cannot be followed: {error}");
+    }
     if launch_mode.shows_window() {
         window::show_main_window(app);
     }

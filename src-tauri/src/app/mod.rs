@@ -15,7 +15,7 @@ use crate::platform::windows::{
     ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, WindowsKeyboardLayouts,
 };
 use crate::services::ports::SettingsStore;
-use crate::services::{ActionPorts, ActionRunner, RegistrationFailure, ShortcutService};
+use crate::services::{ActionPorts, ActionRunner, ShortcutService, StartupReport};
 use crate::storage::JsonSettingsStore;
 use launch::{AUTOSTART_ARGUMENT, LaunchMode};
 use state::AppState;
@@ -52,12 +52,9 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         app.path().app_config_dir()?,
     ));
     let loaded = store.load()?;
-    if let Some(backup) = &loaded.corrupt_backup {
-        eprintln!(
-            "settings file was corrupt and was moved to {}",
-            backup.display()
-        );
-    }
+    let corrupt_settings_backup = loaded
+        .corrupt_backup
+        .map(|backup| backup.display().to_string());
     let arguments: Vec<String> = std::env::args().collect();
     let launch_mode = LaunchMode::detect(&loaded.settings, &arguments);
 
@@ -75,10 +72,13 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
             layouts: Arc::new(WindowsKeyboardLayouts::default()),
         },
     ));
-    app.manage(shortcuts.clone());
+    shortcuts.register_enabled();
+    app.manage(StartupReport {
+        corrupt_settings_backup,
+    });
+    app.manage(shortcuts);
     app.manage(AppState { runner, registrar });
 
-    report_registration_failures(&shortcuts.register_enabled());
     tray::create_tray(app)?;
     if launch_mode.shows_window() {
         window::show_main_window(app);
@@ -102,13 +102,4 @@ fn handle_hotkey(app: &AppHandle, pressed: &PluginShortcut, event: ShortcutEvent
             eprintln!("shortcut {shortcut_id} failed: {error}");
         }
     });
-}
-
-fn report_registration_failures(failures: &[RegistrationFailure]) {
-    for failure in failures {
-        eprintln!(
-            "shortcut {} could not be registered: {}",
-            failure.shortcut_id, failure.error
-        );
-    }
 }

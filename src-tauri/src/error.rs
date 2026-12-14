@@ -5,7 +5,7 @@ use specta::Type;
 
 use crate::domain::HotkeyError;
 
-#[derive(Debug, thiserror::Error, Serialize, Type)]
+#[derive(Debug, Clone, thiserror::Error, Serialize, Type)]
 #[serde(tag = "kind", content = "detail")]
 pub enum AppError {
     #[error("invalid hotkey: {0}")]

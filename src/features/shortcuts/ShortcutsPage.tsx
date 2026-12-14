@@ -1,13 +1,14 @@
 import { useState } from "react";
 
-import type { Shortcut } from "../../bindings";
+import type { AppError, Shortcut } from "../../bindings";
 import { Button } from "../../components/Button";
 import { he } from "../../i18n/he";
+import { StartupNotice } from "../startup/StartupNotice";
 import { type ActionType, isPasteShortcut } from "./actions/actionTypes";
 import { ShortcutEditor } from "./ShortcutEditor";
 import { ShortcutList } from "./ShortcutList";
 import { ToolsPanel } from "./ToolsPanel";
-import { useShortcuts } from "./useShortcuts";
+import { useRegistrationFailures, useShortcuts } from "./useShortcuts";
 import "./ShortcutsPage.css";
 
 type EditorState =
@@ -17,7 +18,12 @@ const CLOSED: EditorState = { isOpen: false };
 
 export function ShortcutsPage() {
   const shortcuts = useShortcuts();
+  const failures = useRegistrationFailures();
   const [editor, setEditor] = useState<EditorState>(CLOSED);
+
+  function failureOf(shortcut: Shortcut): AppError | null {
+    return failures.data?.find((failure) => failure.shortcutId === shortcut.id)?.error ?? null;
+  }
 
   function open(actionType: ActionType, shortcut: Shortcut | null) {
     setEditor({ isOpen: true, shortcut, actionType });
@@ -34,6 +40,7 @@ export function ShortcutsPage() {
           {he.shortcuts.add}
         </Button>
       </header>
+      <StartupNotice />
       <div className="shortcuts-page__body">
         <div className="shortcuts-page__main">
           {editor.isOpen && (
@@ -53,11 +60,14 @@ export function ShortcutsPage() {
           {shortcuts.isSuccess && (
             <ShortcutList
               shortcuts={shortcuts.data.filter(isPasteShortcut)}
+              failureOf={failureOf}
               onEdit={(shortcut) => open("pasteText", shortcut)}
             />
           )}
         </div>
-        {shortcuts.isSuccess && <ToolsPanel shortcuts={shortcuts.data} onOpen={open} />}
+        {shortcuts.isSuccess && (
+          <ToolsPanel shortcuts={shortcuts.data} failureOf={failureOf} onOpen={open} />
+        )}
       </div>
     </main>
   );

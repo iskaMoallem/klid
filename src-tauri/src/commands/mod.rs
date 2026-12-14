@@ -1,4 +1,5 @@
 mod shortcuts;
+mod startup;
 
 use specta_typescript::Typescript;
 use tauri::Wry;
@@ -20,7 +21,9 @@ pub fn builder() -> Builder<Wry> {
             shortcuts::set_shortcut_enabled,
             shortcuts::pause_hotkeys,
             shortcuts::resume_hotkeys,
+            shortcuts::list_registration_failures,
             shortcuts::list_keys,
+            startup::startup_report,
         ])
 }
 

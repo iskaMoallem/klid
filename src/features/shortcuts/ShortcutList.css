@@ -27,8 +27,9 @@
   box-shadow: var(--shadow);
 }
 
-.shortcut-row[data-enabled="false"] .shortcut-row__details,
-.shortcut-row[data-enabled="false"] .shortcut-row__hotkey {
+.shortcut-row[data-active="false"] .shortcut-row__label,
+.shortcut-row[data-active="false"] .shortcut-row__text,
+.shortcut-row[data-active="false"] .shortcut-row__hotkey {
   opacity: 0.55;
 }
 

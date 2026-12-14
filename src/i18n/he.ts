@@ -15,6 +15,7 @@ export const he = {
     remove: "מחיקה",
     confirmRemove: (label: string) => `למחוק את הקיצור "${label}"?`,
     enabled: "פעיל",
+    notWorking: (reason: string) => `לא פועל: ${reason}`,
   },
   actions: {
     types: {
@@ -30,6 +31,11 @@ export const he = {
     title: "כלים",
     notSet: "לא הוגדר צירוף",
     editTitle: (name: string) => `הגדרת ${name}`,
+  },
+  startup: {
+    corruptSettings: (backup: string) =>
+      `קובץ ההגדרות היה פגום, ולכן Klid התחילה עם הגדרות ריקות. הקובץ הישן נשמר ב-${backup}`,
+    dismiss: "הבנתי",
   },
   editor: {
     newTitle: "קיצור חדש",

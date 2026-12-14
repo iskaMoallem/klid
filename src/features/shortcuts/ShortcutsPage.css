@@ -27,6 +27,18 @@
   gap: var(--space-4);
 }
 
+.shortcuts-page__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.shortcuts-page__icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+}
+
 .shortcuts-page__title {
   margin: 0;
   font-size: var(--font-size-title);

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::domain::layout::{KeyboardLayout, LanguageId};
-use crate::domain::{Hotkey, Settings, ShortcutId};
+use crate::domain::{Hotkey, Settings, ShortcutId, TaskbarTheme};
 use crate::error::AppResult;
 
 #[derive(Debug)]
@@ -32,4 +32,11 @@ pub trait TextSelection: Send + Sync {
 pub trait KeyboardLayouts: Send + Sync {
     fn conversion_pair(&self) -> AppResult<(KeyboardLayout, KeyboardLayout)>;
     fn activate(&self, language: LanguageId) -> AppResult<()>;
+}
+
+pub type TaskbarThemeListener = Box<dyn Fn(TaskbarTheme) + Send>;
+
+pub trait TaskbarThemeSource: Send + Sync {
+    fn current(&self) -> TaskbarTheme;
+    fn watch(&self, on_change: TaskbarThemeListener) -> AppResult<()>;
 }

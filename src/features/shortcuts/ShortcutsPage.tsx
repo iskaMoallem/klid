@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import appIcon from "../../assets/app-icon.svg";
 import type { AppError, Shortcut } from "../../bindings";
 import { Button } from "../../components/Button";
 import { he } from "../../i18n/he";
@@ -32,9 +33,12 @@ export function ShortcutsPage() {
   return (
     <main className="shortcuts-page">
       <header className="shortcuts-page__header">
-        <div>
-          <h1 className="shortcuts-page__title">{he.shortcuts.title}</h1>
-          <p className="shortcuts-page__subtitle">{he.shortcuts.subtitle}</p>
+        <div className="shortcuts-page__heading">
+          <img className="shortcuts-page__icon" src={appIcon} alt={he.app.name} />
+          <div>
+            <h1 className="shortcuts-page__title">{he.shortcuts.title}</h1>
+            <p className="shortcuts-page__subtitle">{he.shortcuts.subtitle}</p>
+          </div>
         </div>
         <Button variant="primary" disabled={editor.isOpen} onClick={() => open("pasteText", null)}>
           {he.shortcuts.add}

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use crate::domain::layout::{KeyboardLayout, LanguageId};
 use crate::domain::{Hotkey, Settings, ShortcutId};
 use crate::error::AppResult;
 
@@ -21,4 +22,14 @@ pub trait HotkeyRegistrar: Send + Sync {
 
 pub trait TextOutput: Send + Sync {
     fn send_text(&self, text: &str) -> AppResult<()>;
+}
+
+pub trait TextSelection: Send + Sync {
+    fn read(&self) -> AppResult<Option<String>>;
+    fn replace(&self, text: &str) -> AppResult<()>;
+}
+
+pub trait KeyboardLayouts: Send + Sync {
+    fn conversion_pair(&self) -> AppResult<(KeyboardLayout, KeyboardLayout)>;
+    fn activate(&self, language: LanguageId) -> AppResult<()>;
 }

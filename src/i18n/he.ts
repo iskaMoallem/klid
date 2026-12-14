@@ -1,4 +1,4 @@
-import type { AppError } from "../bindings";
+import type { Action, AppError } from "../bindings";
 
 export const he = {
   app: {
@@ -13,9 +13,23 @@ export const he = {
     loadFailed: "לא הצלחנו לטעון את הקיצורים.",
     edit: "עריכה",
     remove: "מחיקה",
-    confirmRemove: "למחוק את הקיצור?",
+    confirmRemove: (label: string) => `למחוק את הקיצור "${label}"?`,
     enabled: "פעיל",
-    textPreviewLabel: "טקסט",
+  },
+  actions: {
+    types: {
+      pasteText: "הדבקת טקסט",
+      fixLayout: "תיקון שפה",
+    } satisfies Record<Action["type"], string>,
+    fixLayout: "תיקון עברית↔אנגלית",
+    fixLayoutHint:
+      "מסמנים טקסט שהוקלד בשפה הלא נכונה, כמו akuo, ולוחצים על הצירוף. הטקסט יתוקן ל-שלום, וגם להפך.",
+    switchLanguage: "אחרי התיקון, להחליף גם את שפת המקלדת",
+  },
+  tools: {
+    title: "כלים",
+    notSet: "לא הוגדר צירוף",
+    editTitle: (name: string) => `הגדרת ${name}`,
   },
   editor: {
     newTitle: "קיצור חדש",
@@ -36,6 +50,8 @@ export const he = {
     listening: "לוחצים עכשיו על הצירוף…",
     empty: "לא נבחר צירוף",
     hint: "צירוף עם Ctrl, Alt או Win, או מקש F13 עד F24 לבד. Esc לביטול.",
+    resumeFailed:
+      "חלק מהקיצורים לא חזרו לפעול אחרי ההקלטה. כדי להפעיל אותם שוב, צריך לצאת מ-Klid ולפתוח אותה מחדש.",
   },
   errors: {
     InvalidHotkey: "הצירוף לא תקין. צריך לכלול Ctrl, Alt או Win, או מקש F13 עד F24.",
@@ -44,6 +60,7 @@ export const he = {
     ReservedHotkey:
       "זה צירוף של Windows או של עריכת טקסט, כמו העתקה והדבקה. כדאי להוסיף Shift או Alt, או לבחור צירוף אחר.",
     ShortcutNotFound: "הקיצור לא נמצא. ייתכן שכבר נמחק.",
+    LayoutsUnavailable: "כדי לתקן את השפה צריך להתקין ב-Windows מקלדת עברית ומקלדת אנגלית (ארה״ב).",
     Storage: "לא הצלחנו לשמור את ההגדרות.",
     Platform: "פעולה של Windows נכשלה.",
     unknown: "אירעה שגיאה לא צפויה.",

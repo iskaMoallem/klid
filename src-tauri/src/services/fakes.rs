@@ -1,9 +1,13 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
+use crate::domain::layout::test_layouts::{english, hebrew};
+use crate::domain::layout::{KeyboardLayout, LanguageId};
 use crate::domain::{Hotkey, Settings, ShortcutId};
 use crate::error::{AppError, AppResult};
-use crate::services::ports::{HotkeyRegistrar, LoadedSettings, SettingsStore, TextOutput};
+use crate::services::ports::{
+    HotkeyRegistrar, KeyboardLayouts, LoadedSettings, SettingsStore, TextOutput, TextSelection,
+};
 
 pub struct FakeRegistrar {
     registered: Mutex<HashMap<Hotkey, ShortcutId>>,
@@ -107,6 +111,62 @@ impl FakeOutput {
 impl TextOutput for FakeOutput {
     fn send_text(&self, text: &str) -> AppResult<()> {
         self.sent.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }
+}
+
+pub struct FakeSelection {
+    selected: Option<String>,
+    replaced: Mutex<Vec<String>>,
+}
+
+impl FakeSelection {
+    pub fn with(selected: Option<&str>) -> Self {
+        Self {
+            selected: selected.map(str::to_owned),
+            replaced: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub fn replaced(&self) -> Vec<String> {
+        self.replaced.lock().unwrap().clone()
+    }
+}
+
+impl TextSelection for FakeSelection {
+    fn read(&self) -> AppResult<Option<String>> {
+        Ok(self.selected.clone())
+    }
+
+    fn replace(&self, text: &str) -> AppResult<()> {
+        self.replaced.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }
+}
+
+pub struct FakeLayouts {
+    activated: Mutex<Vec<LanguageId>>,
+}
+
+impl FakeLayouts {
+    pub fn new() -> Self {
+        Self {
+            activated: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub fn activated(&self) -> Vec<LanguageId> {
+        self.activated.lock().unwrap().clone()
+    }
+}
+
+impl KeyboardLayouts for FakeLayouts {
+    fn conversion_pair(&self) -> AppResult<(KeyboardLayout, KeyboardLayout)> {
+        Ok((english(), hebrew()))
+    }
+
+    fn activate(&self, language: LanguageId) -> AppResult<()> {
+        self.activated.lock().unwrap().push(language);
         Ok(())
     }
 }

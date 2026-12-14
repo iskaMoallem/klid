@@ -103,11 +103,13 @@ No abbreviations except universal ones (`id`, `ui`).
 
 `services::ports` defines the traits that services depend on. `platform` and `storage` implement them. Tests implement them with in-memory fakes.
 
-| Port              | Responsibility                          | Implementation                             |
-| ----------------- | --------------------------------------- | ------------------------------------------ |
-| `SettingsStore`   | Load and save `Settings`                | `storage::JsonSettingsStore`               |
-| `HotkeyRegistrar` | Register and unregister global hotkeys  | `platform::windows::GlobalHotkeyRegistrar` |
-| `TextOutput`      | Deliver text to the focused application | `platform::windows::ClipboardTextOutput`   |
+| Port              | Responsibility                          | Implementation                              |
+| ----------------- | --------------------------------------- | ------------------------------------------- |
+| `SettingsStore`   | Load and save `Settings`                | `storage::JsonSettingsStore`                |
+| `HotkeyRegistrar` | Register and unregister global hotkeys  | `platform::windows::GlobalHotkeyRegistrar`  |
+| `TextOutput`      | Deliver text to the focused application | `platform::windows::ClipboardTextOutput`    |
+| `TextSelection`   | Read and replace the selected text      | `platform::windows::ClipboardTextSelection` |
+| `KeyboardLayouts` | Provide the layouts to convert between  | `platform::windows::WindowsKeyboardLayouts` |
 
 ---
 
@@ -130,6 +132,10 @@ src-tauri/src/
 │   ├── modifiers.rs
 │   ├── hotkey.rs
 │   ├── action.rs
+│   ├── layout/
+│   │   ├── mod.rs
+│   │   ├── keyboard_layout.rs
+│   │   └── layout_converter.rs
 │   ├── shortcut.rs
 │   └── settings.rs
 ├── services/
@@ -146,8 +152,10 @@ src-tauri/src/
 │       ├── mod.rs
 │       ├── global_hotkey_registrar.rs
 │       ├── clipboard_text_output.rs
+│       ├── clipboard_text_selection.rs
 │       ├── clipboard.rs
-│       └── keyboard.rs
+│       ├── keyboard.rs
+│       └── keyboard_layouts.rs
 └── commands/
     ├── mod.rs
     └── shortcuts.rs
@@ -164,7 +172,14 @@ src/
 │   │   ├── ShortcutList.tsx
 │   │   ├── ShortcutRow.tsx
 │   │   ├── ShortcutEditor.tsx
-│   │   └── useShortcuts.ts
+│   │   ├── ToolsPanel.tsx
+│   │   ├── useShortcuts.ts
+│   │   └── actions/
+│   │       ├── actionTypes.ts
+│   │       ├── ActionFields.tsx
+│   │       ├── PasteTextFields.tsx
+│   │       ├── FixLayoutFields.tsx
+│   │       └── describeAction.ts
 │   └── welcome/
 ├── components/
 │   ├── HotkeyRecorder.tsx
@@ -202,7 +217,7 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 | `Key`        | enum of physical keys, named after `KeyboardEvent.code` (`Digit2`, `KeyA`, `F23`) | Physical key, independent of keyboard layout                                                                                   |
 | `Modifiers`  | set of `Ctrl`, `Alt`, `Shift`, `Win`                                              |                                                                                                                                |
 | `Hotkey`     | `Modifiers` + `Key`                                                               | Parsed from and displayed as `Ctrl+Shift+Digit2`. Requires at least one of `Ctrl`, `Alt`, `Win`, unless the key is `F13`–`F24` |
-| `Action`     | enum: `PasteText { text }`                                                        | New behaviour is a new variant, never a flag                                                                                   |
+| `Action`     | enum: `PasteText { text }`, `FixLayout { switch_language }`                       | New behaviour is a new variant, never a flag. Fields only configure their own variant                                          |
 | `ShortcutId` | newtype over a UUID                                                               |                                                                                                                                |
 | `Shortcut`   | `id`, `label`, `hotkey`, `action`, `is_enabled`                                   |                                                                                                                                |
 | `Settings`   | `version`, `shortcuts`, `has_completed_onboarding`, `launch_at_login`             | `version` increases with every format change, with a migration                                                                 |
@@ -219,10 +234,28 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 The registrar runs before the store, so a hotkey that is taken by another program is never saved.
 
 **Pressing a shortcut:**
-Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a worker thread → `TextOutput`.
+Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a worker thread → the ports the action needs (`TextOutput` for `PasteText`; `KeyboardLayouts` and `TextSelection` for `FixLayout`).
+
+**Fixing the layout:** `ActionRunner` reads the two layouts and the selected text, `LayoutConverter` detects the source layout and converts, `TextSelection` replaces the selection, and, when `switch_language` is set, `KeyboardLayouts` switches the keyboard of the foreground window to the target layout. See [decision 0004](decisions/0004-layout-map-from-windows.md).
+
+**The clipboard:** pasting and reading the selection both go through `platform::windows::clipboard`. A `ClipboardSnapshot` saves the clipboard text first and restores it on `Drop`, so it is restored even when the action fails. The selection is read by sending `Ctrl+C` and waiting for `GetClipboardSequenceNumber` to change. No change means nothing was selected.
 
 **Recording a hotkey in the UI:**
 `HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded.
+
+---
+
+## Adding an action
+
+`PasteText` is the only action the user creates many of; they appear in the shortcut list. Every other action is a **tool**: it appears once in `ToolsPanel`, and the user only assigns it a hotkey and its options. The fix-layout action is the worked example. A new action touches exactly these places:
+
+1. **Domain:** a variant in `domain::action::Action`, with the fields that configure it.
+2. **Runner:** a branch in `ActionRunner::run`. If it needs something from Windows, a port in `services::ports`, a fake in `services::fakes`, an implementation in `platform::windows`, and the wiring in `ActionPorts` and `app::start`.
+3. **Bindings:** `npm run bindings`.
+4. **UI:** its empty value in `actions/actionTypes.ts`, its validation in `actionProblem`, its fields component in `actions/`, mapped in `ActionFields`, and its description in `describeAction`.
+5. **Texts:** its name in `he.actions.types`, plus any new strings and error kinds in `he.ts`.
+
+Steps 4 and 5 are enforced by TypeScript: an action type without an empty value, a fields component, a description or a name does not compile.
 
 ---
 

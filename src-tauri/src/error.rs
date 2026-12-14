@@ -18,6 +18,8 @@ pub enum AppError {
     ReservedHotkey(String),
     #[error("shortcut not found: {0}")]
     ShortcutNotFound(String),
+    #[error("keyboard layouts unavailable: {0}")]
+    LayoutsUnavailable(String),
     #[error("storage failure: {0}")]
     Storage(String),
     #[error("platform failure: {0}")]

@@ -1,0 +1,18 @@
+.fix-layout-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fix-layout-fields__hint {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.fix-layout-fields__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}

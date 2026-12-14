@@ -44,7 +44,13 @@ mod tests {
         let committed = fs::read_to_string(BINDINGS_PATH).unwrap_or_default();
         assert!(
             fresh == committed,
-            "src/bindings.ts is stale: run the app in debug to regenerate it"
+            "src/bindings.ts is stale: run `npm run bindings` to regenerate it"
         );
+    }
+
+    #[test]
+    #[ignore = "writes src/bindings.ts; run through npm run bindings"]
+    fn write_bindings() {
+        export_bindings(&builder(), BINDINGS_PATH).unwrap();
     }
 }

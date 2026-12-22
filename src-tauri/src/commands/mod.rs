@@ -1,3 +1,4 @@
+mod preferences;
 mod shortcuts;
 mod startup;
 
@@ -24,6 +25,8 @@ pub fn builder() -> Builder<Wry> {
             shortcuts::list_registration_failures,
             shortcuts::list_keys,
             startup::startup_report,
+            preferences::get_preferences,
+            preferences::set_preferences,
         ])
 }
 

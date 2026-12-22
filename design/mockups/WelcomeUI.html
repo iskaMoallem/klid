@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>שלב 3 · מסך פתיחה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700&amp;family=Sacramento&amp;display=swap">
+<style>
+body{margin:0}
+.board{width:1440px;box-sizing:border-box;padding:56px 64px;background:#FAFAFB;color:#1A1A1F;font-family:Heebo,sans-serif;display:flex;flex-direction:column;gap:36px}
+.board h1{margin:0;font-size:40px;font-weight:700;line-height:1.2}
+.lead{margin:6px 0 0;font-size:16px;line-height:1.5;color:#5B5B66}
+.row{display:flex;gap:40px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:14px}
+.cap{margin:0;font-size:22px;font-weight:700}
+.capnote{margin:0;font-size:14px;line-height:1.5;color:#5B5B66;max-width:620px}
+.win{width:620px;height:440px;background:#FFFFFF;border:1px solid #D9D9E0;border-radius:10px;box-shadow:0 12px 32px rgba(20,20,26,.12);overflow:hidden;display:flex;flex-direction:column}
+.bar{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F3F3F5;border-bottom:1px solid #E5E5EA;font-size:13px;color:#3A3A44}
+.bar .t{display:flex;align-items:center;gap:8px}
+.ctl{display:flex;gap:18px;color:#5B5B66;font-size:13px;font-family:'Segoe UI',sans-serif}
+.body{flex:1;display:flex;min-height:0}
+.side{width:168px;flex:none;background:#F6F6F8;border-inline-end:1px solid #E5E5EA;padding:16px 10px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:8px;padding:0 8px 14px}
+.script{font-family:Sacramento,cursive;display:inline-block;transform:skewX(12deg);line-height:1}
+.nav{width:100%;border:none;background:none;text-align:start;font-family:inherit;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px;color:#3A3A44}
+.nav.on{background:#FFFFFF;color:#14141A;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.nav svg{flex:none}
+.main{flex:1;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.head{display:flex;align-items:center;justify-content:space-between}
+.head h2{margin:0;font-size:20px;font-weight:700}
+button{font-family:inherit}
+.btn{border:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:8px;background:#14141A;color:#FFFFFF;font-size:13px;font-weight:600}
+.btn.ghost{background:#FFFFFF;color:#14141A;border:1px solid #D9D9E0}
+.list{display:flex;flex-direction:column;border:1px solid #E5E5EA;border-radius:10px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid #EEEEF1;font-size:14px}
+.item:first-child{border-top:none}
+.item .n{font-weight:600}
+.item .d{color:#6B6B76;font-size:12px}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.keys{display:flex;gap:4px;direction:ltr}
+.kbd{font-family:'Segoe UI',sans-serif;font-size:12px;padding:2px 7px;border:1px solid #D9D9E0;border-bottom-width:2px;border-radius:6px;background:#FAFAFB;color:#3A3A44}
+.tg{border:none;padding:0;width:34px;height:18px;border-radius:9px;background:#14141A;position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:12px;height:12px;border-radius:50%;background:#FFFFFF}
+.tg.off{background:#C9C9D1}
+.tg.off::after{inset-inline-start:auto;inset-inline-end:3px}
+.item.bad{background:#FFF8F0}
+.warn{color:#B4540A;font-size:12px}
+.tabs{display:flex;gap:4px;padding:10px 16px 0;border-bottom:1px solid #E5E5EA;background:#FFFFFF}
+.tab{padding:8px 14px;font-size:14px;color:#5B5B66;border-bottom:2px solid transparent}
+.tab.on{color:#14141A;font-weight:600;border-bottom-color:#14141A}
+.sec{display:flex;flex-direction:column;gap:2px}
+.sec h3{margin:0 0 6px;font-size:13px;font-weight:600;color:#6B6B76}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#FFFFFF;border:1px solid #E5E5EA;border-radius:8px;font-size:14px}
+.set .d{color:#6B6B76;font-size:12px}
+.seg{display:flex;border:1px solid #D9D9E0;border-radius:8px;overflow:hidden;font-size:12px}
+.seg span{padding:5px 10px}
+.seg .on{background:#14141A;color:#FFFFFF}
+.link{color:#2F49E0;font-size:13px}
+.seg button{border:none;background:none;font-family:inherit;font-size:12px;padding:5px 10px;color:#3A3A44}
+.seg button.on{background:#14141A;color:#FFFFFF}
+.small{width:410px;height:400px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.dots{display:flex;gap:6px;justify-content:center;padding-bottom:16px}
+.dots span{width:6px;height:6px;border-radius:3px;background:#D0D0D8}
+.dots .on{width:18px;background:#14141A}
+.field{display:flex;flex-direction:column;gap:5px;width:100%;text-align:start;font-size:13px;color:#3A3A44}
+.input{box-sizing:border-box;width:100%;font-family:inherit;height:34px;border:1px solid #D9D9E0;border-radius:8px;padding:0 10px;display:flex;align-items:center;font-size:14px;color:#14141A;background:#FFFFFF}
+.rec{height:40px;border:1.5px dashed #9A9AA6;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;color:#5B5B66;font-size:13px}
+.win{position:relative}
+.overlay{position:absolute;top:34px;right:0;bottom:0;left:0;background:rgba(20,20,26,.38);display:flex;align-items:center;justify-content:center}
+.dialog{position:static;margin:0;width:340px;box-sizing:border-box;background:#FFFFFF;border:none;border-radius:12px;box-shadow:0 16px 40px rgba(20,20,26,.28);padding:20px;display:flex;flex-direction:column;gap:12px;color:#14141A}
+.dialog h3{margin:0;font-size:17px;font-weight:700}
+.actions{display:flex;align-items:center;gap:8px;margin-top:4px}
+.actions .del{margin-inline-start:auto;color:#B42318;font-size:13px;background:none;border:none;font-family:inherit}
+.card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #E5E5EA;border-radius:10px;background:#FFFFFF}
+.ticon{width:36px;height:36px;flex:none;border-radius:8px;background:#F2F2F5;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#3A3A44}
+.pagenote{margin:0;font-size:13px;color:#6B6B76}
+</style>
+</head>
+<body>
+<div dir="rtl" class="board">
+<header><h1>שלב 3 · מסך פתיחה</h1><p class="lead">מופיע רק בהפעלה הראשונה. שלושה צעדים, ואפשר לדלג על יצירת הקיצור.</p></header><div class="row" style="gap: 32px"><div class="win small"><div class="bar"><span class="t"><svg width="16" height="16" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="w11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343C"/><stop offset="1" stop-color="#22222A"/></linearGradient></defs><rect x="8" y="8" width="144" height="144" rx="36" fill="#0A0A0D"/><rect x="22" y="26" width="116" height="112" rx="26" fill="#000000" fill-opacity="0.55"/><rect x="22" y="22" width="116" height="112" rx="26" fill="url(#w11)" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="5"/><rect x="58" y="96" width="44" height="10" rx="5" fill="#FFFFFF"/></svg>Klid</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div><div class="center"><svg width="72" height="72" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="w12" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343C"/><stop offset="1" stop-color="#22222A"/></linearGradient></defs><rect x="8" y="8" width="144" height="144" rx="36" fill="#0A0A0D"/><rect x="22" y="26" width="116" height="112" rx="26" fill="#000000" fill-opacity="0.55"/><rect x="22" y="22" width="116" height="112" rx="26" fill="url(#w12)" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="5"/><rect x="58" y="96" width="44" height="10" rx="5" fill="#FFFFFF"/></svg><span class="script" style="font-size: 48px">Klid</span><p style="margin: 0; font-size: 15px; line-height: 1.6; color: #3A3A44">ברוכים הבאים. Klid מדביק טקסט שאתם מקלידים שוב ושוב, בצירוף מקשים אחד.</p><button class="btn">בואו נתחיל</button></div><div class="dots"><span class="on"></span><span></span><span></span></div></div><div class="win small"><div class="bar"><span class="t"><svg width="16" height="16" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="w21" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343C"/><stop offset="1" stop-color="#22222A"/></linearGradient></defs><rect x="8" y="8" width="144" height="144" rx="36" fill="#0A0A0D"/><rect x="22" y="26" width="116" height="112" rx="26" fill="#000000" fill-opacity="0.55"/><rect x="22" y="22" width="116" height="112" rx="26" fill="url(#w21)" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="5"/><rect x="58" y="96" width="44" height="10" rx="5" fill="#FFFFFF"/></svg>Klid</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div><div class="center" style="gap: 12px; justify-content: flex-start; padding-top: 22px"><span style="font-size: 18px; font-weight: 700">הקיצור הראשון שלכם</span><label class="field">שם<input class="input" value="מייל"></label><label class="field">הטקסט להדבקה<input class="input" value="name@example.com" dir="ltr" style="text-align: right"></label><div class="field"><span>צירוף מקשים</span><button class="rec">לוחצים על הצירוף הרצוי…</button></div><div style="display: flex; gap: 10px; margin-top: 4px"><button class="btn">שמירה</button><button class="btn ghost">דילוג</button></div></div><div class="dots"><span></span><span class="on"></span><span></span></div></div><div class="win small"><div class="bar"><span class="t"><svg width="16" height="16" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="w31" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34343C"/><stop offset="1" stop-color="#22222A"/></linearGradient></defs><rect x="8" y="8" width="144" height="144" rx="36" fill="#0A0A0D"/><rect x="22" y="26" width="116" height="112" rx="26" fill="#000000" fill-opacity="0.55"/><rect x="22" y="22" width="116" height="112" rx="26" fill="url(#w31)" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="5"/><rect x="58" y="96" width="44" height="10" rx="5" fill="#FFFFFF"/></svg>Klid</span><span class="ctl"><span>—</span><span>☐</span><span>✕</span></span></div><div class="center" style="gap: 12px"><span style="font-size: 18px; font-weight: 700">הכל מוכן</span><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3A3A44">Klid ממשיך לפעול ברקע גם כשהחלון סגור. אפשר למצוא אותו כאן, ליד השעון:</p><div dir="ltr" style="display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 14px; border-radius: 8px; background: #202020; color: #FFFFFF; font-family: 'Segoe UI', sans-serif; font-size: 12px"><span>^</span><svg width="16" height="16" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="6" fill="none" stroke="#FFFFFF" stroke-width="3"/><rect x="11" y="18" width="10" height="3" rx="1.5" fill="#FFFFFF"/></svg><span>20:15</span></div><div class="set" style="width: 100%; box-sizing: border-box"><span>הפעלה עם Windows</span><button class="tg" aria-pressed="true" aria-label="פעיל"></button></div><button class="btn">סיום</button></div><div class="dots"><span></span><span></span><span class="on"></span></div></div></div>
+</div>
+</body>
+</html>

@@ -7,5 +7,7 @@ export function describeAction(action: Action): string {
       return action.text;
     case "fixLayout":
       return he.actions.fixLayout;
+    case "unsupported":
+      return he.actions.unsupported;
   }
 }

@@ -16,6 +16,8 @@ export const commands = {
 	listRegistrationFailures: (options?: InvokeOptions) => __TAURI_INVOKE<RegistrationFailure[]>("list_registration_failures", undefined, options),
 	listKeys: (options?: InvokeOptions) => __TAURI_INVOKE<Key[]>("list_keys", undefined, options),
 	startupReport: (options?: InvokeOptions) => __TAURI_INVOKE<StartupReport_Serialize>("startup_report", undefined, options),
+	getPreferences: (options?: InvokeOptions) => __TAURI_INVOKE<Preferences>("get_preferences", undefined, options),
+	setPreferences: (preferences: Preferences, options?: InvokeOptions) => __TAURI_INVOKE<Preferences>("set_preferences", { preferences }, options),
 };
 
 /** Built-in Tauri events */
@@ -55,15 +57,22 @@ export const tauriEvents = {
 };
 
 /* Types */
-export type Action = { type: "pasteText"; text: string } | { type: "fixLayout"; switchLanguage: boolean };
+export type Action = { type: "pasteText"; text: string } | { type: "fixLayout"; switchLanguage: boolean } | { type: "unsupported"; original: string };
 
-export type AppError = { kind: "InvalidHotkey"; detail: string } | { kind: "DuplicateHotkey"; detail: string } | { kind: "HotkeyTaken"; detail: string } | { kind: "ReservedHotkey"; detail: string } | { kind: "ShortcutNotFound"; detail: string } | { kind: "LayoutsUnavailable"; detail: string } | { kind: "Storage"; detail: string } | { kind: "Platform"; detail: string };
+export type AppError = { kind: "InvalidHotkey"; detail: string } | { kind: "DuplicateHotkey"; detail: string } | { kind: "HotkeyTaken"; detail: string } | { kind: "ReservedHotkey"; detail: string } | { kind: "ShortcutNotFound"; detail: string } | { kind: "LayoutsUnavailable"; detail: string } | { kind: "UnsupportedAction" } | { kind: "NewerSettings"; detail: number } | { kind: "Storage"; detail: string } | { kind: "Platform"; detail: string };
 
 export type Hotkey = string;
 
 export type Key = "KeyA" | "KeyB" | "KeyC" | "KeyD" | "KeyE" | "KeyF" | "KeyG" | "KeyH" | "KeyI" | "KeyJ" | "KeyK" | "KeyL" | "KeyM" | "KeyN" | "KeyO" | "KeyP" | "KeyQ" | "KeyR" | "KeyS" | "KeyT" | "KeyU" | "KeyV" | "KeyW" | "KeyX" | "KeyY" | "KeyZ" | "Digit0" | "Digit1" | "Digit2" | "Digit3" | "Digit4" | "Digit5" | "Digit6" | "Digit7" | "Digit8" | "Digit9" | "F1" | "F2" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11" | "F12" | "F13" | "F14" | "F15" | "F16" | "F17" | "F18" | "F19" | "F20" | "F21" | "F22" | "F23" | "F24";
 
 export type Modifier = "Ctrl" | "Alt" | "Shift" | "Win";
+
+export type Preferences = {
+	launchAtStartup: boolean,
+	notifyOnClose: boolean,
+	theme: Theme,
+	onboardingCompleted: boolean,
+};
 
 export type RegistrationFailure = {
 	shortcutId: ShortcutId,
@@ -90,11 +99,15 @@ export type StartupReport = StartupReport_Serialize | StartupReport_Deserialize;
 
 export type StartupReport_Deserialize = {
 	corruptSettingsBackup?: string | null,
+	newerSettingsVersion?: number | null,
 };
 
 export type StartupReport_Serialize = {
 	corruptSettingsBackup: string | null,
+	newerSettingsVersion: number | null,
 };
+
+export type Theme = "system" | "light" | "dark";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

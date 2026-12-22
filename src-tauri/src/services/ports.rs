@@ -8,11 +8,27 @@ use crate::error::AppResult;
 pub struct LoadedSettings {
     pub settings: Settings,
     pub corrupt_backup: Option<PathBuf>,
+    pub newer_version: Option<u32>,
+}
+
+impl LoadedSettings {
+    #[must_use]
+    pub const fn fresh(settings: Settings) -> Self {
+        Self {
+            settings,
+            corrupt_backup: None,
+            newer_version: None,
+        }
+    }
 }
 
 pub trait SettingsStore: Send + Sync {
     fn load(&self) -> AppResult<LoadedSettings>;
     fn save(&self, settings: &Settings) -> AppResult<()>;
+}
+
+pub trait Autostart: Send + Sync {
+    fn set_enabled(&self, is_enabled: bool) -> AppResult<()>;
 }
 
 pub trait HotkeyRegistrar: Send + Sync {

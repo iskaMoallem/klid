@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { he } from "../../../i18n/he";
-import { actionProblem, emptyAction, isPasteShortcut, toolTypes } from "./actionTypes";
+import { actionProblem, emptyAction, isListedShortcut, toolTypes } from "./actionTypes";
 
 describe("toolTypes", () => {
   it("lists every action except pasting text", () => {
@@ -19,14 +19,20 @@ describe("emptyAction", () => {
   });
 });
 
-describe("isPasteShortcut", () => {
+describe("isListedShortcut", () => {
   const shortcut = { id: "1", label: "a", hotkey: "Ctrl+KeyA", isEnabled: true };
 
   it("separates paste shortcuts from tools", () => {
-    expect(isPasteShortcut({ ...shortcut, action: { type: "pasteText", text: "a" } })).toBe(true);
+    expect(isListedShortcut({ ...shortcut, action: { type: "pasteText", text: "a" } })).toBe(true);
     expect(
-      isPasteShortcut({ ...shortcut, action: { type: "fixLayout", switchLanguage: true } }),
+      isListedShortcut({ ...shortcut, action: { type: "fixLayout", switchLanguage: true } }),
     ).toBe(false);
+  });
+
+  it("keeps unsupported shortcuts in the list so they can be edited or removed", () => {
+    expect(isListedShortcut({ ...shortcut, action: { type: "unsupported", original: "{}" } })).toBe(
+      true,
+    );
   });
 });
 

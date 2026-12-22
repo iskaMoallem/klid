@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::domain::layout::LayoutConverter;
 use crate::domain::{Action, ShortcutId};
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::services::ports::{KeyboardLayouts, TextOutput, TextSelection};
 use crate::services::shortcut_service::ShortcutService;
 
@@ -26,6 +26,7 @@ impl ActionRunner {
         match self.shortcuts.get(id)?.action {
             Action::PasteText { text } => self.ports.output.send_text(&text),
             Action::FixLayout { switch_language } => self.fix_layout(switch_language),
+            Action::Unsupported { .. } => Err(AppError::UnsupportedAction),
         }
     }
 
@@ -56,6 +57,7 @@ mod tests {
     use crate::services::fakes::{
         FakeLayouts, FakeOutput, FakeRegistrar, FakeSelection, FakeStore,
     };
+    use crate::services::shared_settings::SharedSettings;
     use crate::services::shortcut_service::{ShortcutDraft, ShortcutService};
 
     struct Harness {
@@ -67,10 +69,10 @@ mod tests {
     }
 
     fn harness(selected: Option<&str>) -> Harness {
+        let settings = SharedSettings::new(Arc::new(FakeStore::new()), Settings::default());
         let shortcuts = Arc::new(ShortcutService::new(
-            Arc::new(FakeStore::new()),
+            Arc::new(settings),
             Arc::new(FakeRegistrar::new()),
-            Settings::default(),
         ));
         let output = Arc::new(FakeOutput::new());
         let selection = Arc::new(FakeSelection::with(selected));

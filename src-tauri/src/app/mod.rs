@@ -11,12 +11,15 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{Shortcut as PluginShortcut, ShortcutEvent, ShortcutState};
 
 use crate::commands;
+use crate::domain::Settings;
 use crate::platform::windows::{
-    ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, RegistryTaskbarTheme,
-    WindowsKeyboardLayouts,
+    ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, PluginAutostart,
+    RegistryTaskbarTheme, WindowsKeyboardLayouts,
 };
-use crate::services::ports::{SettingsStore, TaskbarThemeSource};
-use crate::services::{ActionPorts, ActionRunner, ShortcutService, StartupReport};
+use crate::services::ports::{LoadedSettings, SettingsStore, TaskbarThemeSource};
+use crate::services::{
+    ActionPorts, ActionRunner, PreferencesService, SharedSettings, ShortcutService, StartupReport,
+};
 use crate::storage::JsonSettingsStore;
 use launch::{AUTOSTART_ARGUMENT, LaunchMode};
 use state::AppState;
@@ -53,18 +56,21 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         app.path().app_config_dir()?,
     ));
     let loaded = store.load()?;
-    let corrupt_settings_backup = loaded
-        .corrupt_backup
-        .map(|backup| backup.display().to_string());
     let arguments: Vec<String> = std::env::args().collect();
     let launch_mode = LaunchMode::detect(&loaded.settings, &arguments);
+    let (settings, report) = split_loaded(loaded);
+    let settings = Arc::new(SharedSettings::new(store, settings));
+
+    let preferences = Arc::new(PreferencesService::new(
+        settings.clone(),
+        Arc::new(PluginAutostart::new(app.clone())),
+    ));
+    if let Err(error) = preferences.sync_autostart() {
+        eprintln!("launch at startup cannot be applied: {error}");
+    }
 
     let registrar = Arc::new(GlobalHotkeyRegistrar::new(app.clone()));
-    let shortcuts = Arc::new(ShortcutService::new(
-        store,
-        registrar.clone(),
-        loaded.settings,
-    ));
+    let shortcuts = Arc::new(ShortcutService::new(settings, registrar.clone()));
     let runner = Arc::new(ActionRunner::new(
         shortcuts.clone(),
         ActionPorts {
@@ -74,10 +80,9 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         },
     ));
     shortcuts.register_enabled();
-    app.manage(StartupReport {
-        corrupt_settings_backup,
-    });
+    app.manage(report);
     app.manage(shortcuts);
+    app.manage(preferences);
     app.manage(AppState { runner, registrar });
 
     let taskbar = RegistryTaskbarTheme;
@@ -92,6 +97,16 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
         window::show_main_window(app);
     }
     Ok(())
+}
+
+fn split_loaded(loaded: LoadedSettings) -> (Settings, StartupReport) {
+    let report = StartupReport {
+        corrupt_settings_backup: loaded
+            .corrupt_backup
+            .map(|backup| backup.display().to_string()),
+        newer_settings_version: loaded.newer_version,
+    };
+    (loaded.settings, report)
 }
 
 fn handle_hotkey(app: &AppHandle, pressed: &PluginShortcut, event: ShortcutEvent) {

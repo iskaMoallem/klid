@@ -1,9 +1,11 @@
 import type { Action, Shortcut } from "../../../bindings";
 import { he } from "../../../i18n/he";
 
-export type ActionType = Action["type"];
+export type SupportedAction = Exclude<Action, { type: "unsupported" }>;
 
-export type ActionOf<T extends ActionType> = Extract<Action, { type: T }>;
+export type ActionType = SupportedAction["type"];
+
+export type ActionOf<T extends ActionType> = Extract<SupportedAction, { type: T }>;
 
 export type ToolType = Exclude<ActionType, "pasteText">;
 
@@ -16,15 +18,19 @@ export const toolTypes = (Object.keys(emptyActions) as ActionType[]).filter(
   (type): type is ToolType => type !== "pasteText",
 );
 
-export function emptyAction(type: ActionType): Action {
+export function emptyAction(type: ActionType): SupportedAction {
   return emptyActions[type];
 }
 
-export function isPasteShortcut(shortcut: Shortcut): boolean {
-  return shortcut.action.type === "pasteText";
+export function isSupported(action: Action): action is SupportedAction {
+  return action.type !== "unsupported";
 }
 
-export function actionProblem(action: Action): string | null {
+export function isListedShortcut(shortcut: Shortcut): boolean {
+  return shortcut.action.type === "pasteText" || !isSupported(shortcut.action);
+}
+
+export function actionProblem(action: SupportedAction): string | null {
   switch (action.type) {
     case "pasteText":
       return action.text === "" ? he.editor.missingText : null;

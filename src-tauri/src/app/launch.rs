@@ -11,7 +11,7 @@ pub enum LaunchMode {
 
 impl LaunchMode {
     pub fn detect(settings: &Settings, arguments: &[String]) -> Self {
-        if !settings.has_completed_onboarding {
+        if !settings.preferences.onboarding_completed {
             Self::FirstRun
         } else if arguments
             .iter()
@@ -34,10 +34,9 @@ mod tests {
     use crate::domain::Settings;
 
     fn onboarded() -> Settings {
-        Settings {
-            has_completed_onboarding: true,
-            ..Settings::default()
-        }
+        let mut settings = Settings::default();
+        settings.preferences.onboarding_completed = true;
+        settings
     }
 
     fn arguments(values: &[&str]) -> Vec<String> {

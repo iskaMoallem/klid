@@ -1,13 +1,19 @@
 import { type FormEvent, useState } from "react";
 
-import type { Action, Shortcut, ShortcutDraft } from "../../bindings";
+import type { Shortcut, ShortcutDraft } from "../../bindings";
 import { Button } from "../../components/Button";
 import { HotkeyRecorder } from "../../components/HotkeyRecorder";
 import { TextField } from "../../components/TextField";
 import { he } from "../../i18n/he";
 import { errorMessage } from "../../lib/errorMessage";
 import { ActionFields } from "./actions/ActionFields";
-import { type ActionType, actionProblem, emptyAction } from "./actions/actionTypes";
+import {
+  type ActionType,
+  type SupportedAction,
+  actionProblem,
+  emptyAction,
+  isSupported,
+} from "./actions/actionTypes";
 import { useAddShortcut, useUpdateShortcut } from "./useShortcuts";
 import "./ShortcutEditor.css";
 
@@ -17,7 +23,17 @@ type ShortcutEditorProps = {
   onClose: () => void;
 };
 
-function missingFieldMessage(label: string, hotkey: string | null, action: Action): string | null {
+function initialAction(shortcut: Shortcut | null, actionType: ActionType): SupportedAction {
+  return shortcut !== null && isSupported(shortcut.action)
+    ? shortcut.action
+    : emptyAction(actionType);
+}
+
+function missingFieldMessage(
+  label: string,
+  hotkey: string | null,
+  action: SupportedAction,
+): string | null {
   if (label.trim() === "") {
     return he.editor.missingLabel;
   }
@@ -40,7 +56,7 @@ export function ShortcutEditor({ shortcut, actionType, onClose }: ShortcutEditor
     shortcut?.label ?? (isTool ? he.actions.types[actionType] : ""),
   );
   const [hotkey, setHotkey] = useState<string | null>(shortcut?.hotkey ?? null);
-  const [action, setAction] = useState<Action>(shortcut?.action ?? emptyAction(actionType));
+  const [action, setAction] = useState(() => initialAction(shortcut, actionType));
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const addShortcut = useAddShortcut();
   const updateShortcut = useUpdateShortcut();

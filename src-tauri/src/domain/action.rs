@@ -11,4 +11,14 @@ pub enum Action {
         #[serde(rename = "switchLanguage")]
         switch_language: bool,
     },
+    Unsupported {
+        original: String,
+    },
+}
+
+impl Action {
+    #[must_use]
+    pub const fn is_supported(&self) -> bool {
+        !matches!(self, Self::Unsupported { .. })
+    }
 }

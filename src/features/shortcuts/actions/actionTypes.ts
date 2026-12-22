@@ -14,9 +14,9 @@ const emptyActions: { [T in ActionType]: ActionOf<T> } = {
   fixLayout: { type: "fixLayout", switchLanguage: false },
 };
 
-export const toolTypes = (Object.keys(emptyActions) as ActionType[]).filter(
-  (type): type is ToolType => type !== "pasteText",
-);
+export const actionTypes = Object.keys(emptyActions) as ActionType[];
+
+export const toolTypes = actionTypes.filter((type): type is ToolType => type !== "pasteText");
 
 export function emptyAction(type: ActionType): SupportedAction {
   return emptyActions[type];

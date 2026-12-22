@@ -1,5 +1,7 @@
 import type { Action, AppError } from "../bindings";
 
+type ToolCardText = { badge: string; description: string };
+
 export const he = {
   app: {
     name: "Klid",
@@ -19,10 +21,8 @@ export const he = {
     add: "קיצור חדש",
     empty: "עדיין אין קיצורים. אפשר להוסיף את הראשון.",
     edit: "עריכה",
-    remove: "מחיקה",
-    confirmRemove: (label: string) => `למחוק את הקיצור "${label}"?`,
     enabled: "פעיל",
-    notWorking: (reason: string) => `לא פועל: ${reason}`,
+    notWorking: (reason: string) => `לא פעיל: ${reason} אפשר לערוך או למחוק.`,
   },
   actions: {
     types: {
@@ -30,15 +30,21 @@ export const he = {
       fixLayout: "תיקון שפה",
     } satisfies Record<Exclude<Action["type"], "unsupported">, string>,
     unsupported: "פעולה מגרסה חדשה יותר של Klid",
+    pastes: (text: string) => `מדביק: ${text}`,
     fixLayout: "תיקון עברית↔אנגלית",
-    fixLayoutHint:
-      "מסמנים טקסט שהוקלד בשפה הלא נכונה, כמו akuo, ולוחצים על הצירוף. הטקסט יתוקן ל-שלום, וגם להפך.",
-    switchLanguage: "אחרי התיקון, להחליף גם את שפת המקלדת",
+    switchLanguage: "להחליף גם את שפת המקלדת",
+    switchLanguageHint: "אחרי התיקון המקלדת עוברת לשפה של הטקסט",
   },
   tools: {
     note: "פעולות מובנות של Klid. לכל כלי קיצור משלו.",
     notSet: "לא הוגדר צירוף",
-    editTitle: (name: string) => `הגדרת ${name}`,
+    edit: "עריכה",
+    cards: {
+      fixLayout: {
+        badge: "א/a",
+        description: "ממיר טקסט מסומן שהוקלד בשפה הלא נכונה: akuo ← שלום",
+      },
+    } satisfies Record<Exclude<Action["type"], "unsupported" | "pasteText">, ToolCardText>,
   },
   startup: {
     corruptSettings: (backup: string) =>
@@ -53,9 +59,13 @@ export const he = {
     label: "שם",
     labelPlaceholder: "למשל: כתובת מייל",
     hotkey: "צירוף מקשים",
-    text: "טקסט להדבקה",
+    text: "הטקסט להדבקה",
     save: "שמירה",
     cancel: "ביטול",
+    delete: "מחיקה",
+    confirmDelete: (label: string) => `למחוק את הקיצור "${label}"? אי אפשר לבטל את זה.`,
+    confirmDeleteAction: "כן, למחוק",
+    keep: "לא למחוק",
     missingLabel: "צריך לתת שם לקיצור.",
     missingHotkey: "צריך להקליט צירוף מקשים.",
     missingText: "צריך למלא טקסט להדבקה.",

@@ -5,7 +5,7 @@ import { describeAction } from "./describeAction";
 
 describe("describeAction", () => {
   it("describes a paste by its text", () => {
-    expect(describeAction({ type: "pasteText", text: "שלום" })).toBe("שלום");
+    expect(describeAction({ type: "pasteText", text: "שלום" })).toBe(he.actions.pastes("שלום"));
   });
 
   it("describes a layout fix by name", () => {

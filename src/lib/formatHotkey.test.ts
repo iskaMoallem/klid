@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatHotkey, formatKey } from "./formatHotkey";
+import { formatKey, hotkeyParts } from "./formatHotkey";
 
 describe("formatKey", () => {
   it("shows letters without the Key prefix", () => {
@@ -16,16 +16,16 @@ describe("formatKey", () => {
   });
 });
 
-describe("formatHotkey", () => {
-  it("joins modifiers and key with spaced plus signs", () => {
-    expect(formatHotkey("Ctrl+Shift+Digit2")).toBe("Ctrl + Shift + 2");
+describe("hotkeyParts", () => {
+  it("splits modifiers and the formatted key", () => {
+    expect(hotkeyParts("Ctrl+Shift+Digit2")).toEqual(["Ctrl", "Shift", "2"]);
   });
 
-  it("formats a key without modifiers", () => {
-    expect(formatHotkey("F24")).toBe("F24");
+  it("keeps a key without modifiers on its own", () => {
+    expect(hotkeyParts("F24")).toEqual(["F24"]);
   });
 
-  it("formats every modifier", () => {
-    expect(formatHotkey("Ctrl+Alt+Shift+Win+KeyZ")).toBe("Ctrl + Alt + Shift + Win + Z");
+  it("keeps every modifier in order", () => {
+    expect(hotkeyParts("Ctrl+Alt+Shift+Win+KeyZ")).toEqual(["Ctrl", "Alt", "Shift", "Win", "Z"]);
   });
 });

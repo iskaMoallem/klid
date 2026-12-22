@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 
 import "./Button.css";
 
-type ButtonVariant = "primary" | "secondary" | "danger";
+type ButtonVariant = "primary" | "secondary" | "danger" | "danger-text";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;

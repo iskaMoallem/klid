@@ -1,17 +1,19 @@
 .shortcut-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
   list-style: none;
 }
 
 .shortcut-list__empty {
   margin: 0;
   padding: var(--space-6);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-large);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -20,24 +22,45 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  padding: 11px 14px;
+  border-top: 1px solid var(--color-border);
   background: var(--color-surface);
-  box-shadow: var(--shadow);
+  font-size: var(--font-size-small);
 }
 
-.shortcut-row[data-active="false"] .shortcut-row__label,
-.shortcut-row[data-active="false"] .shortcut-row__text,
-.shortcut-row[data-active="false"] .shortcut-row__hotkey {
-  opacity: 0.55;
+.shortcut-row:first-child {
+  border-top: none;
 }
 
-.shortcut-row__details {
+.shortcut-row[data-problem="true"] {
+  background: var(--color-warning-surface);
+}
+
+.shortcut-row[data-active="false"][data-problem="false"] .shortcut-row__label,
+.shortcut-row[data-active="false"][data-problem="false"] .shortcut-row__text {
+  opacity: 0.6;
+}
+
+.shortcut-row__open {
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.shortcut-row__open:focus-visible {
+  border-radius: var(--radius);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .shortcut-row__label {
@@ -45,35 +68,15 @@
 }
 
 .shortcut-row__text {
+  max-width: 100%;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-tiny);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.shortcut-row__error {
-  color: var(--color-danger);
-  font-size: var(--font-size-small);
-}
-
-.shortcut-row__hotkey {
-  flex-shrink: 0;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-background);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-small);
-}
-
-.shortcut-row__actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.shortcut-row__confirm {
-  font-size: var(--font-size-small);
+.shortcut-row__problem {
+  color: var(--color-warning);
+  font-size: var(--font-size-tiny);
 }

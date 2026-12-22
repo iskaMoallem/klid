@@ -4,7 +4,7 @@ import { he } from "../../../i18n/he";
 export function describeAction(action: Action): string {
   switch (action.type) {
     case "pasteText":
-      return action.text;
+      return he.actions.pastes(action.text);
     case "fixLayout":
       return he.actions.fixLayout;
     case "unsupported":

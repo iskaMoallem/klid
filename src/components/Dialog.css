@@ -1,0 +1,13 @@
+.dialog {
+  width: min(340px, calc(100vw - 2 * var(--space-6)));
+  padding: var(--space-5);
+  border: none;
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-dialog);
+  color: var(--color-text-strong);
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}

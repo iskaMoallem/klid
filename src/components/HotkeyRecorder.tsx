@@ -3,8 +3,8 @@ import { type KeyboardEvent, useState } from "react";
 import { useHotkeysPaused } from "../hooks/useHotkeysPaused";
 import { useSupportedKeys } from "../hooks/useSupportedKeys";
 import { he } from "../i18n/he";
-import { formatHotkey } from "../lib/formatHotkey";
 import { readHotkey } from "../lib/readHotkey";
+import { HotkeyKeys } from "./HotkeyKeys";
 import "./HotkeyRecorder.css";
 
 const CANCEL_KEY = "Escape";
@@ -52,9 +52,7 @@ export function HotkeyRecorder({ label, hotkey, onChange }: HotkeyRecorderProps)
         ) : hotkey === null ? (
           <span className="hotkey-recorder__prompt">{he.recorder.empty}</span>
         ) : (
-          <kbd className="hotkey-recorder__value" dir="ltr">
-            {formatHotkey(hotkey)}
-          </kbd>
+          <HotkeyKeys hotkey={hotkey} />
         )}
         <span className="hotkey-recorder__action">
           {hotkey === null ? he.recorder.record : he.recorder.rerecord}

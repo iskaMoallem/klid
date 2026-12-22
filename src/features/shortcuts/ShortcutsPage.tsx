@@ -6,7 +6,7 @@ import { Page } from "../../components/Page";
 import { QueryStatus } from "../../components/QueryStatus";
 import { he } from "../../i18n/he";
 import { isListedShortcut } from "./actions/actionTypes";
-import { ShortcutEditor } from "./ShortcutEditor";
+import { EditorDialog } from "./editor/EditorDialog";
 import { ShortcutList } from "./ShortcutList";
 import { useFailureOf, useShortcuts } from "./useShortcuts";
 
@@ -18,31 +18,27 @@ export function ShortcutsPage() {
   const [editing, setEditing] = useState<Editing | null>(null);
 
   const addButton = (
-    <Button
-      variant="primary"
-      disabled={editing !== null}
-      onClick={() => setEditing({ shortcut: null })}
-    >
+    <Button variant="primary" onClick={() => setEditing({ shortcut: null })}>
       {he.shortcuts.add}
     </Button>
   );
 
   return (
     <Page title={he.nav.shortcuts} actions={addButton}>
-      {editing !== null && (
-        <ShortcutEditor
-          key={editing.shortcut?.id ?? "new"}
-          shortcut={editing.shortcut}
-          actionType="pasteText"
-          onClose={() => setEditing(null)}
-        />
-      )}
       <QueryStatus isPending={shortcuts.isPending} isError={shortcuts.isError} />
       {shortcuts.isSuccess && (
         <ShortcutList
           shortcuts={shortcuts.data.filter(isListedShortcut)}
           failureOf={failureOf}
           onEdit={(shortcut) => setEditing({ shortcut })}
+        />
+      )}
+      {editing !== null && (
+        <EditorDialog
+          key={editing.shortcut?.id ?? "new"}
+          shortcut={editing.shortcut}
+          actionType="pasteText"
+          onClose={() => setEditing(null)}
         />
       )}
     </Page>

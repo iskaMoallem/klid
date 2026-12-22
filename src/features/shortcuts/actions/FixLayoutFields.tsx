@@ -1,25 +1,20 @@
 import { Switch } from "../../../components/Switch";
 import { he } from "../../../i18n/he";
-import type { ActionOf } from "./actionTypes";
+import type { ActionFormProps } from "./actionForms";
 import "./FixLayoutFields.css";
 
-type FixLayoutFieldsProps = {
-  action: ActionOf<"fixLayout">;
-  onChange: (action: ActionOf<"fixLayout">) => void;
-};
-
-export function FixLayoutFields({ action, onChange }: FixLayoutFieldsProps) {
+export function FixLayoutFields({ action, onChange }: ActionFormProps<"fixLayout">) {
   return (
     <div className="fix-layout-fields">
-      <p className="fix-layout-fields__hint">{he.actions.fixLayoutHint}</p>
-      <label className="fix-layout-fields__option">
-        <Switch
-          label={he.actions.switchLanguage}
-          isChecked={action.switchLanguage}
-          onChange={(switchLanguage) => onChange({ ...action, switchLanguage })}
-        />
+      <div className="fix-layout-fields__text">
         <span>{he.actions.switchLanguage}</span>
-      </label>
+        <span className="fix-layout-fields__hint">{he.actions.switchLanguageHint}</span>
+      </div>
+      <Switch
+        label={he.actions.switchLanguage}
+        isChecked={action.switchLanguage}
+        onChange={(switchLanguage) => onChange({ ...action, switchLanguage })}
+      />
     </div>
   );
 }

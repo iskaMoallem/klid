@@ -1,0 +1,16 @@
+.hotkey-keys {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.hotkey-keys__key {
+  padding: 2px 7px;
+  border: 1px solid var(--color-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-tiny);
+}

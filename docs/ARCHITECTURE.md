@@ -197,17 +197,20 @@ src/
 │   │   ├── ShortcutsPage.tsx
 │   │   ├── ShortcutList.tsx
 │   │   ├── ShortcutRow.tsx
-│   │   ├── ShortcutEditor.tsx
 │   │   ├── useShortcuts.ts
+│   │   ├── editor/
+│   │   │   ├── EditorDialog.tsx
+│   │   │   └── DeleteConfirmation.tsx
 │   │   └── actions/
 │   │       ├── actionTypes.ts
-│   │       ├── ActionFields.tsx
+│   │       ├── actionForms.ts
+│   │       ├── ActionForm.tsx
 │   │       ├── PasteTextFields.tsx
 │   │       ├── FixLayoutFields.tsx
 │   │       └── describeAction.ts
 │   ├── tools/
 │   │   ├── ToolsPage.tsx
-│   │   └── ToolsPanel.tsx
+│   │   └── ToolCard.tsx
 │   ├── settings/
 │   │   └── SettingsPage.tsx
 │   ├── about/
@@ -215,6 +218,8 @@ src/
 │   └── startup/
 ├── components/
 │   ├── Page.tsx
+│   ├── Dialog.tsx
+│   ├── HotkeyKeys.tsx
 │   ├── QueryStatus.tsx
 │   ├── HotkeyRecorder.tsx
 │   ├── Button.tsx
@@ -230,6 +235,8 @@ src/
 │   └── errorMessage.ts
 ├── i18n/
 │   └── he.ts
+├── test/
+│   └── setup.ts
 └── styles/
     ├── tokens.css
     └── global.css
@@ -287,16 +294,16 @@ Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a wor
 
 ## Adding an action
 
-`PasteText` is the only action the user creates many of; they appear in the shortcut list. Every other action is a **tool**: it appears once on the tools page, in `ToolsPanel`, and the user only assigns it a hotkey and its options. The fix-layout action is the worked example. A new action touches exactly these places:
+`PasteText` is the only action the user creates many of; they appear in the shortcut list. Every other action is a **tool**: it appears once on the tools page, as a `ToolCard`, and the user only assigns it a hotkey and its options. The fix-layout action is the worked example. A new action touches exactly these places:
 
 1. **Domain:** a variant in `domain::action::Action`, with the fields that configure it.
 2. **Storage:** its type name in `SUPPORTED_TYPES` in `storage::unsupported_actions`. A test fails until it is there.
 3. **Runner:** a branch in `ActionRunner::run`. If it needs something from Windows, a port in `services::ports`, a fake in `services::fakes`, an implementation in `platform::windows`, and the wiring in `ActionPorts` and `app::start`.
 4. **Bindings:** `npm run bindings`.
-5. **UI:** its empty value in `actions/actionTypes.ts`, its validation in `actionProblem`, its fields component in `actions/`, mapped in `ActionFields`, and its description in `describeAction`.
-6. **Texts:** its name in `he.actions.types`, plus any new strings and error kinds in `he.ts`.
+5. **UI:** its empty value in `actions/actionTypes.ts`, its validation in `actionProblem`, its fields component in `actions/`, entered in `actionForms`, and its description in `describeAction`. `EditorDialog` shows the fields from `actionForms` for new shortcuts, edited shortcuts and tools alike, so the dialog itself does not change.
+6. **Texts:** its name in `he.actions.types`, and for a tool its badge and description in `he.tools.cards`, plus any new strings and error kinds in `he.ts`.
 
-Steps 5 and 6 are enforced by TypeScript: an action type without an empty value, a fields component, a description or a name does not compile.
+Steps 5 and 6 are enforced by TypeScript: `actionForms` is typed as a map from every action type to its fields component, so an action type without an empty value, a form, a description or a name does not compile.
 
 ---
 
@@ -348,13 +355,13 @@ A second instance focuses the first one's window and exits.
 
 ## Testing
 
-| Layer      | How                                 |
-| ---------- | ----------------------------------- |
-| `domain`   | Unit tests, no fakes needed         |
-| `services` | Unit tests with fake ports          |
-| `storage`  | Tests against a temporary directory |
-| `platform` | Manual test checklist per stage     |
-| UI         | Vitest for hooks and helpers        |
+| Layer      | How                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `domain`   | Unit tests, no fakes needed                                                                                                     |
+| `services` | Unit tests with fake ports                                                                                                      |
+| `storage`  | Tests against a temporary directory                                                                                             |
+| `platform` | Manual test checklist per stage                                                                                                 |
+| UI         | Vitest with happy-dom and Testing Library: helpers, and components rendered and clicked as a user would, with `bindings` mocked |
 
 `npm run check` runs type checking, lint, formatting checks, Clippy and all tests. It passes before every commit.
 

@@ -1,5 +1,4 @@
 const HOTKEY_SEPARATOR = "+";
-const DISPLAY_SEPARATOR = " + ";
 const LETTER_PREFIX = "Key";
 const DIGIT_PREFIX = "Digit";
 
@@ -13,8 +12,8 @@ export function formatKey(code: string): string {
   return code;
 }
 
-export function formatHotkey(hotkey: string): string {
+export function hotkeyParts(hotkey: string): string[] {
   const parts = hotkey.split(HOTKEY_SEPARATOR);
   const key = parts.pop() ?? "";
-  return [...parts, formatKey(key)].join(DISPLAY_SEPARATOR);
+  return [...parts, formatKey(key)];
 }

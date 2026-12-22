@@ -106,7 +106,8 @@ impl ShortcutService {
             is_enabled: current.is_enabled,
         };
         let is_paused = state.is_paused;
-        let is_rebinding = current.is_enabled && current.hotkey != updated.hotkey;
+        let is_rebinding = current.is_enabled
+            && (current.hotkey != updated.hotkey || !current.action.is_supported());
         if is_rebinding {
             self.rebind(is_paused, &current, &updated)?;
         }
@@ -117,7 +118,7 @@ impl ShortcutService {
                 let _ = self.rebind(is_paused, &updated, &current);
             }
         })?;
-        if current.hotkey != updated.hotkey {
+        if is_rebinding || current.hotkey != updated.hotkey {
             state.forget_failure(id);
         }
         Ok(updated)
@@ -208,6 +209,7 @@ impl ShortcutService {
     }
 
     fn register(&self, shortcut: &Shortcut) -> AppResult<()> {
+        ensure_action_is_supported(&shortcut.action)?;
         ensure_hotkey_is_not_reserved(shortcut.hotkey)?;
         self.registrar.register(shortcut.hotkey, shortcut.id)
     }
@@ -266,6 +268,14 @@ fn ensure_hotkey_is_available(
 ) -> AppResult<()> {
     ensure_hotkey_is_not_reserved(hotkey)?;
     ensure_hotkey_is_free(shortcuts, hotkey, owner)
+}
+
+fn ensure_action_is_supported(action: &Action) -> AppResult<()> {
+    if action.is_supported() {
+        Ok(())
+    } else {
+        Err(AppError::UnsupportedAction)
+    }
 }
 
 fn ensure_hotkey_is_not_reserved(hotkey: Hotkey) -> AppResult<()> {
@@ -585,6 +595,58 @@ mod tests {
         restarted.set_enabled(shortcut.id, false).unwrap();
 
         assert!(restarted.registration_failures().is_empty());
+    }
+
+    fn unsupported_shortcut() -> Shortcut {
+        Shortcut {
+            id: ShortcutId::generate(),
+            label: "Future".to_owned(),
+            hotkey: hotkey("Ctrl+Shift+KeyF"),
+            action: Action::Unsupported {
+                original: r#"{"type":"future"}"#.to_owned(),
+            },
+            is_enabled: true,
+        }
+    }
+
+    #[test]
+    fn an_unsupported_shortcut_stays_inactive_and_is_reported() {
+        let store = Arc::new(FakeStore::new());
+        let registrar = Arc::new(FakeRegistrar::new());
+        let unsupported = unsupported_shortcut();
+        let settings = Settings {
+            shortcuts: vec![unsupported.clone()],
+            ..Settings::default()
+        };
+        let service = service_with(&store, &registrar, settings);
+
+        service.register_enabled();
+
+        assert!(registrar.registered().is_empty());
+        let failures = service.registration_failures();
+        assert_eq!(failures.len(), 1);
+        assert_eq!(failures[0].shortcut_id, unsupported.id);
+        assert!(matches!(failures[0].error, AppError::UnsupportedAction));
+    }
+
+    #[test]
+    fn an_unsupported_shortcut_can_be_replaced_by_a_supported_action() {
+        let store = Arc::new(FakeStore::new());
+        let registrar = Arc::new(FakeRegistrar::new());
+        let unsupported = unsupported_shortcut();
+        let settings = Settings {
+            shortcuts: vec![unsupported.clone()],
+            ..Settings::default()
+        };
+        let service = service_with(&store, &registrar, settings);
+        service.register_enabled();
+
+        service
+            .update(unsupported.id, draft("Ctrl+Shift+KeyF"))
+            .unwrap();
+
+        assert!(service.registration_failures().is_empty());
+        assert_eq!(registrar.registered().len(), 1);
     }
 
     #[test]

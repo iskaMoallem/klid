@@ -21,7 +21,8 @@ export const he = {
     types: {
       pasteText: "הדבקת טקסט",
       fixLayout: "תיקון שפה",
-    } satisfies Record<Action["type"], string>,
+    } satisfies Record<Exclude<Action["type"], "unsupported">, string>,
+    unsupported: "פעולה מגרסה חדשה יותר של Klid",
     fixLayout: "תיקון עברית↔אנגלית",
     fixLayoutHint:
       "מסמנים טקסט שהוקלד בשפה הלא נכונה, כמו akuo, ולוחצים על הצירוף. הטקסט יתוקן ל-שלום, וגם להפך.",
@@ -68,6 +69,7 @@ export const he = {
     ReservedHotkey:
       "זה צירוף של Windows או של עריכת טקסט, כמו העתקה והדבקה. כדאי להוסיף Shift או Alt, או לבחור צירוף אחר.",
     ShortcutNotFound: "הקיצור לא נמצא. ייתכן שכבר נמחק.",
+    UnsupportedAction: "לא נתמך בגרסה הזו.",
     LayoutsUnavailable: "כדי לתקן את השפה צריך להתקין ב-Windows מקלדת עברית ומקלדת אנגלית (ארה״ב).",
     NewerSettings:
       "קובץ ההגדרות שייך לגרסה חדשה יותר של Klid, ולכן אי אפשר לשמור שינויים. כדאי לעדכן את Klid.",

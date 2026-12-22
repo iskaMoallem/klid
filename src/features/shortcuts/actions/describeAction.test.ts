@@ -11,4 +11,8 @@ describe("describeAction", () => {
   it("describes a layout fix by name", () => {
     expect(describeAction({ type: "fixLayout", switchLanguage: true })).toBe(he.actions.fixLayout);
   });
+
+  it("says when an action comes from a newer version", () => {
+    expect(describeAction({ type: "unsupported", original: "{}" })).toBe(he.actions.unsupported);
+  });
 });

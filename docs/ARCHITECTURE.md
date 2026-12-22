@@ -111,6 +111,7 @@ No abbreviations except universal ones (`id`, `ui`).
 | `TextSelection`      | Read and replace the selected text        | `platform::windows::ClipboardTextSelection` |
 | `KeyboardLayouts`    | Provide the layouts to convert between    | `platform::windows::WindowsKeyboardLayouts` |
 | `TaskbarThemeSource` | Read the taskbar theme and report changes | `platform::windows::RegistryTaskbarTheme`   |
+| `Autostart`          | Turn launching with Windows on or off     | `platform::windows::PluginAutostart`        |
 
 The tray icon follows the taskbar: a black key on a light taskbar, a white key on a dark one. See [decision 0006](decisions/0006-icons.md).
 
@@ -140,16 +141,22 @@ src-tauri/src/
 │   │   ├── keyboard_layout.rs
 │   │   └── layout_converter.rs
 │   ├── shortcut.rs
+│   ├── preferences.rs
 │   ├── settings.rs
 │   └── taskbar_theme.rs
 ├── services/
 │   ├── mod.rs
 │   ├── ports.rs
+│   ├── shared_settings.rs
 │   ├── shortcut_service.rs
+│   ├── preferences_service.rs
+│   ├── startup_report.rs
 │   └── action_runner.rs
 ├── storage/
 │   ├── mod.rs
-│   └── json_settings_store.rs
+│   ├── json_settings_store.rs
+│   ├── migration.rs
+│   └── unsupported_actions.rs
 ├── platform/
 │   ├── mod.rs
 │   └── windows/
@@ -161,10 +168,13 @@ src-tauri/src/
 │       ├── clipboard_snapshot.rs
 │       ├── keyboard.rs
 │       ├── keyboard_layouts.rs
+│       ├── plugin_autostart.rs
 │       └── registry_taskbar_theme.rs
 └── commands/
     ├── mod.rs
-    └── shortcuts.rs
+    ├── shortcuts.rs
+    ├── preferences.rs
+    └── startup.rs
 
 src/
 ├── main.tsx
@@ -218,15 +228,16 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 
 ## Domain model
 
-| Type         | Shape                                                                             | Rules                                                                                                                          |
-| ------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Key`        | enum of physical keys, named after `KeyboardEvent.code` (`Digit2`, `KeyA`, `F23`) | Physical key, independent of keyboard layout                                                                                   |
-| `Modifiers`  | set of `Ctrl`, `Alt`, `Shift`, `Win`                                              |                                                                                                                                |
-| `Hotkey`     | `Modifiers` + `Key`                                                               | Parsed from and displayed as `Ctrl+Shift+Digit2`. Requires at least one of `Ctrl`, `Alt`, `Win`, unless the key is `F13`–`F24` |
-| `Action`     | enum: `PasteText { text }`, `FixLayout { switch_language }`                       | New behaviour is a new variant, never a flag. Fields only configure their own variant                                          |
-| `ShortcutId` | newtype over a UUID                                                               |                                                                                                                                |
-| `Shortcut`   | `id`, `label`, `hotkey`, `action`, `is_enabled`                                   |                                                                                                                                |
-| `Settings`   | `version`, `shortcuts`, `has_completed_onboarding`, `launch_at_login`             | `version` increases with every format change, with a migration                                                                 |
+| Type          | Shape                                                                                               | Rules                                                                                                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Key`         | enum of physical keys, named after `KeyboardEvent.code` (`Digit2`, `KeyA`, `F23`)                   | Physical key, independent of keyboard layout                                                                                                                                            |
+| `Modifiers`   | set of `Ctrl`, `Alt`, `Shift`, `Win`                                                                |                                                                                                                                                                                         |
+| `Hotkey`      | `Modifiers` + `Key`                                                                                 | Parsed from and displayed as `Ctrl+Shift+Digit2`. Requires at least one of `Ctrl`, `Alt`, `Win`, unless the key is `F13`–`F24`                                                          |
+| `Action`      | enum: `PasteText { text }`, `FixLayout { switch_language }`, `Unsupported`                          | New behaviour is a new variant, never a flag. Fields only configure their own variant. `Unsupported` holds an action from a newer version as its original JSON, and is never registered |
+| `ShortcutId`  | newtype over a UUID                                                                                 |                                                                                                                                                                                         |
+| `Shortcut`    | `id`, `label`, `hotkey`, `action`, `is_enabled`                                                     |                                                                                                                                                                                         |
+| `Preferences` | `launch_at_startup`, `notify_on_close`, `theme` (`System`, `Light`, `Dark`), `onboarding_completed` | `launch_at_startup` is the source of truth for the autostart plugin, applied on every start and every change                                                                            |
+| `Settings`    | `version`, `shortcuts`, `preferences`                                                               | `version` increases with every format change, with a migration                                                                                                                          |
 
 ---
 
@@ -256,12 +267,13 @@ Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a wor
 `PasteText` is the only action the user creates many of; they appear in the shortcut list. Every other action is a **tool**: it appears once in `ToolsPanel`, and the user only assigns it a hotkey and its options. The fix-layout action is the worked example. A new action touches exactly these places:
 
 1. **Domain:** a variant in `domain::action::Action`, with the fields that configure it.
-2. **Runner:** a branch in `ActionRunner::run`. If it needs something from Windows, a port in `services::ports`, a fake in `services::fakes`, an implementation in `platform::windows`, and the wiring in `ActionPorts` and `app::start`.
-3. **Bindings:** `npm run bindings`.
-4. **UI:** its empty value in `actions/actionTypes.ts`, its validation in `actionProblem`, its fields component in `actions/`, mapped in `ActionFields`, and its description in `describeAction`.
-5. **Texts:** its name in `he.actions.types`, plus any new strings and error kinds in `he.ts`.
+2. **Storage:** its type name in `SUPPORTED_TYPES` in `storage::unsupported_actions`. A test fails until it is there.
+3. **Runner:** a branch in `ActionRunner::run`. If it needs something from Windows, a port in `services::ports`, a fake in `services::fakes`, an implementation in `platform::windows`, and the wiring in `ActionPorts` and `app::start`.
+4. **Bindings:** `npm run bindings`.
+5. **UI:** its empty value in `actions/actionTypes.ts`, its validation in `actionProblem`, its fields component in `actions/`, mapped in `ActionFields`, and its description in `describeAction`.
+6. **Texts:** its name in `he.actions.types`, plus any new strings and error kinds in `he.ts`.
 
-Steps 4 and 5 are enforced by TypeScript: an action type without an empty value, a fields component, a description or a name does not compile.
+Steps 5 and 6 are enforced by TypeScript: an action type without an empty value, a fields component, a description or a name does not compile.
 
 ---
 
@@ -269,15 +281,18 @@ Steps 4 and 5 are enforced by TypeScript: an action type without an empty value,
 
 `error::AppError` is the only error type that crosses a layer boundary. It derives `thiserror::Error` and serializes to the UI as `{ kind, detail }`.
 
-| Kind               | When                                       |
-| ------------------ | ------------------------------------------ |
-| `InvalidHotkey`    | The hotkey breaks a domain rule            |
-| `DuplicateHotkey`  | Another Klid shortcut already uses it      |
-| `HotkeyTaken`      | Windows or another program already owns it |
-| `ReservedHotkey`   | The hotkey is a system or editing command  |
-| `ShortcutNotFound` | Unknown `ShortcutId`                       |
-| `Storage`          | Settings could not be read or written      |
-| `Platform`         | A Windows call failed                      |
+| Kind                 | When                                                          |
+| -------------------- | ------------------------------------------------------------- |
+| `InvalidHotkey`      | The hotkey breaks a domain rule                               |
+| `DuplicateHotkey`    | Another Klid shortcut already uses it                         |
+| `HotkeyTaken`        | Windows or another program already owns it                    |
+| `ReservedHotkey`     | The hotkey is a system or editing command                     |
+| `ShortcutNotFound`   | Unknown `ShortcutId`                                          |
+| `LayoutsUnavailable` | The Hebrew or English keyboard is missing                     |
+| `UnsupportedAction`  | The shortcut's action comes from a newer version              |
+| `NewerSettings`      | The settings file is from a newer version, so it is read only |
+| `Storage`            | Settings could not be read or written                         |
+| `Platform`           | A Windows call failed                                         |
 
 The UI maps `kind` to a message in `i18n/he.ts`. Rust never produces user-facing text.
 
@@ -289,7 +304,9 @@ The UI maps `kind` to a message in `i18n/he.ts`. Rust never produces user-facing
 - Writes are atomic: write to `settings.json.tmp`, then rename.
 - A missing file yields default settings.
 - A file that cannot be parsed is renamed to `settings.corrupt-<timestamp>.json`, and defaults are used. The UI is told.
-- Every format change bumps `Settings::version` and adds a migration from the previous version.
+- Every format change bumps `Settings::version` and adds a migration from the previous version: one pure function per step in `storage::migration`, applied to the JSON before it becomes `Settings`. A file without `version` is version 1.
+- A file whose `version` is higher than `Settings::CURRENT_VERSION` is loaded read only: every save is refused with `NewerSettings`, and the UI is told.
+- A shortcut whose action type is unknown is loaded as `Action::Unsupported` and written back exactly as it was. See [decision 0007](decisions/0007-settings-versions-and-unknown-shortcuts.md).
 
 ---
 
@@ -297,7 +314,7 @@ The UI maps `kind` to a message in `i18n/he.ts`. Rust never produces user-facing
 
 | Mode        | Trigger                                      | Behaviour             |
 | ----------- | -------------------------------------------- | --------------------- |
-| `FirstRun`  | `has_completed_onboarding` is false          | Open the welcome flow |
+| `FirstRun`  | `onboarding_completed` is false              | Open the welcome flow |
 | `Manual`    | Started by the user                          | Open the main window  |
 | `Autostart` | Started with Windows, argument `--autostart` | Tray only             |
 

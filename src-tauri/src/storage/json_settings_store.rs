@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::domain::Settings;
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{LoadedSettings, SettingsStore};
-use crate::storage::migration;
+use crate::storage::{migration, unsupported_actions};
 
 const FILE_NAME: &str = "settings.json";
 
@@ -69,12 +69,14 @@ impl SettingsStore for JsonSettingsStore {
             return self.recover_from_corrupt_file();
         };
         if let Some(version) = migration::newer_version(&document) {
+            let readable = serde_json::from_value(unsupported_actions::wrap(document));
             return Ok(LoadedSettings {
                 newer_version: Some(version),
-                ..LoadedSettings::fresh(serde_json::from_value(document).unwrap_or_default())
+                ..LoadedSettings::fresh(readable.unwrap_or_default())
             });
         }
-        match serde_json::from_value(migration::migrate(document)) {
+        let current = unsupported_actions::wrap(migration::migrate(document));
+        match serde_json::from_value(current) {
             Ok(settings) => Ok(LoadedSettings::fresh(settings)),
             Err(_) => self.recover_from_corrupt_file(),
         }
@@ -84,8 +86,9 @@ impl SettingsStore for JsonSettingsStore {
         if let Some(version) = self.newer_version_on_disk() {
             return Err(AppError::NewerSettings(version));
         }
-        let json =
-            serde_json::to_vec_pretty(settings).map_err(|error| AppError::storage(&error))?;
+        let document = serde_json::to_value(settings).map_err(|error| AppError::storage(&error))?;
+        let json = serde_json::to_vec_pretty(&unsupported_actions::unwrap(document))
+            .map_err(|error| AppError::storage(&error))?;
         fs::create_dir_all(&self.directory).map_err(|error| AppError::storage(&error))?;
         write_atomically(&self.path(), &json).map_err(|error| AppError::storage(&error))
     }
@@ -108,6 +111,8 @@ fn milliseconds_since_epoch() -> u128 {
 #[cfg(test)]
 mod tests {
     use std::fs;
+
+    use serde_json::{Value, json};
 
     use super::JsonSettingsStore;
     use crate::domain::{Action, Settings, Shortcut, ShortcutId};
@@ -225,5 +230,46 @@ mod tests {
         assert!(loaded.corrupt_backup.is_none());
         assert!(matches!(error, AppError::NewerSettings(99)));
         assert_eq!(fs::read_to_string(settings_path).unwrap(), newer);
+    }
+
+    #[test]
+    fn an_unknown_shortcut_is_written_back_exactly_as_it_was() {
+        let directory = tempfile::tempdir().unwrap();
+        let settings_path = directory.path().join("settings.json");
+        let unknown = json!({
+            "id": "9b0f2c1e-5d4a-4f7b-8e3c-2a1d0c9b8a7f",
+            "label": "פתקים",
+            "hotkey": "Ctrl+Alt+KeyN",
+            "action": { "type": "openApp", "path": "C:\\notes.exe", "arguments": ["--new"] },
+            "isEnabled": true
+        });
+        let mut original = serde_json::to_value(Settings::default()).unwrap();
+        original["shortcuts"] = json!([unknown]);
+        fs::write(&settings_path, original.to_string()).unwrap();
+        let store = JsonSettingsStore::in_directory(directory.path());
+
+        let mut settings = store.load().unwrap().settings;
+        assert!(!settings.shortcuts[0].action.is_supported());
+        settings.shortcuts.extend(sample_settings().shortcuts);
+        store.save(&settings).unwrap();
+
+        let written: Value = serde_json::from_slice(&fs::read(settings_path).unwrap()).unwrap();
+        assert_eq!(written["shortcuts"][0], unknown);
+        assert_eq!(written["shortcuts"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn an_unknown_shortcut_survives_a_load_and_save_unchanged() {
+        let directory = tempfile::tempdir().unwrap();
+        let settings_path = directory.path().join("settings.json");
+        let mut original = serde_json::to_value(sample_settings()).unwrap();
+        original["shortcuts"][0]["action"] = json!({ "type": "openApp", "path": "C:\\a.exe" });
+        fs::write(&settings_path, original.to_string()).unwrap();
+        let store = JsonSettingsStore::in_directory(directory.path());
+
+        store.save(&store.load().unwrap().settings).unwrap();
+
+        let written: Value = serde_json::from_slice(&fs::read(settings_path).unwrap()).unwrap();
+        assert_eq!(written, original);
     }
 }

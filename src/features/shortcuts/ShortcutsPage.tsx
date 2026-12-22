@@ -5,7 +5,7 @@ import type { AppError, Shortcut } from "../../bindings";
 import { Button } from "../../components/Button";
 import { he } from "../../i18n/he";
 import { StartupNotice } from "../startup/StartupNotice";
-import { type ActionType, isPasteShortcut } from "./actions/actionTypes";
+import { type ActionType, isListedShortcut } from "./actions/actionTypes";
 import { ShortcutEditor } from "./ShortcutEditor";
 import { ShortcutList } from "./ShortcutList";
 import { ToolsPanel } from "./ToolsPanel";
@@ -63,7 +63,7 @@ export function ShortcutsPage() {
           )}
           {shortcuts.isSuccess && (
             <ShortcutList
-              shortcuts={shortcuts.data.filter(isPasteShortcut)}
+              shortcuts={shortcuts.data.filter(isListedShortcut)}
               failureOf={failureOf}
               onEdit={(shortcut) => open("pasteText", shortcut)}
             />

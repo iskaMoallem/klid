@@ -1,12 +1,12 @@
 import type { ReactElement } from "react";
 
-import type { Action } from "../../../bindings";
+import type { SupportedAction } from "./actionTypes";
 import { FixLayoutFields } from "./FixLayoutFields";
 import { PasteTextFields } from "./PasteTextFields";
 
 type ActionFieldsProps = {
-  action: Action;
-  onChange: (action: Action) => void;
+  action: SupportedAction;
+  onChange: (action: SupportedAction) => void;
 };
 
 export function ActionFields({ action, onChange }: ActionFieldsProps): ReactElement {

@@ -14,9 +14,13 @@ const commands = vi.hoisted(() => ({
   listKeys: vi.fn(),
   pauseHotkeys: vi.fn(),
   resumeHotkeys: vi.fn(),
+  checkHotkey: vi.fn(),
 }));
 
-vi.mock("../../bindings", () => ({ commands }));
+vi.mock("../../bindings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../bindings")>()),
+  commands,
+}));
 
 const firstRun: Preferences = {
   launchAtStartup: true,
@@ -60,6 +64,7 @@ beforeEach(() => {
   commands.listKeys.mockResolvedValue(["KeyA"]);
   commands.pauseHotkeys.mockResolvedValue(null);
   commands.resumeHotkeys.mockResolvedValue([]);
+  commands.checkHotkey.mockResolvedValue(null);
 });
 
 describe("WelcomeScreen", () => {
@@ -112,6 +117,7 @@ describe("WelcomeScreen", () => {
       label: "מייל",
       hotkey: "Ctrl+Alt+KeyA",
       action: { type: "pasteText", text: "me@example.com" },
+      overridesSystem: false,
     });
   });
 

@@ -14,6 +14,7 @@ export const commands = {
 	pauseHotkeys: (options?: InvokeOptions) => __TAURI_INVOKE<null>("pause_hotkeys", undefined, options),
 	resumeHotkeys: (options?: InvokeOptions) => __TAURI_INVOKE<RegistrationFailure[]>("resume_hotkeys", undefined, options),
 	listRegistrationFailures: (options?: InvokeOptions) => __TAURI_INVOKE<RegistrationFailure[]>("list_registration_failures", undefined, options),
+	checkHotkey: (hotkey: Hotkey, owner: ShortcutId | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("check_hotkey", { hotkey, owner }, options),
 	listKeys: (options?: InvokeOptions) => __TAURI_INVOKE<Key[]>("list_keys", undefined, options),
 	startupReport: (options?: InvokeOptions) => __TAURI_INVOKE<StartupReport_Serialize>("startup_report", undefined, options),
 	getPreferences: (options?: InvokeOptions) => __TAURI_INVOKE<Preferences>("get_preferences", undefined, options),
@@ -62,6 +63,9 @@ export const tauriEvents = {
 	dragLeave: makeEvent<null>("tauri://drag-leave"),
 };
 
+/* Constants */
+export const SYSTEM_SHORTCUTS = [{"hotkey":"Win+KeyV","name":"clipboardHistory"},{"hotkey":"Win+KeyE","name":"fileExplorer"},{"hotkey":"Win+KeyD","name":"showDesktop"},{"hotkey":"Win+KeyR","name":"run"},{"hotkey":"Win+KeyI","name":"settings"},{"hotkey":"Win+KeyS","name":"search"},{"hotkey":"Win+KeyX","name":"quickLinks"},{"hotkey":"Win+KeyA","name":"quickSettings"},{"hotkey":"Win+KeyN","name":"notificationCenter"},{"hotkey":"Win+KeyW","name":"widgets"},{"hotkey":"Win+KeyH","name":"voiceTyping"},{"hotkey":"Win+KeyK","name":"cast"},{"hotkey":"Win+KeyP","name":"project"},{"hotkey":"Win+KeyM","name":"minimizeAll"},{"hotkey":"Win+KeyG","name":"gameBar"},{"hotkey":"Shift+Win+KeyS","name":"screenSnip"},{"hotkey":"Shift+Win+F23","name":"copilotKey"}] as const;
+
 /* Types */
 export type Action = { type: "pasteText"; text: string } | { type: "fixLayout"; switchLanguage: boolean } | { type: "unsupported"; original: string };
 
@@ -91,12 +95,14 @@ export type Shortcut = {
 	hotkey: Hotkey,
 	action: Action,
 	isEnabled: boolean,
+	overridesSystem: boolean,
 };
 
 export type ShortcutDraft = {
 	label: string,
 	hotkey: Hotkey,
 	action: Action,
+	overridesSystem: boolean,
 };
 
 export type ShortcutId = string;
@@ -114,6 +120,8 @@ export type StartupReport_Serialize = {
 	newerSettingsVersion: number | null,
 	showsWelcome: boolean,
 };
+
+export type SystemShortcutName = "clipboardHistory" | "fileExplorer" | "showDesktop" | "run" | "settings" | "search" | "quickLinks" | "quickSettings" | "notificationCenter" | "widgets" | "voiceTyping" | "cast" | "project" | "minimizeAll" | "gameBar" | "screenSnip" | "copilotKey";
 
 export type Theme = "system" | "light" | "dark";
 

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Preferences } from "../../bindings";
+import type { Preferences, Shortcut } from "../../bindings";
 import { he } from "../../i18n/he";
 import { SettingsPage } from "./SettingsPage";
 
@@ -10,6 +10,8 @@ const commands = vi.hoisted(() => ({
   getPreferences: vi.fn(),
   setPreferences: vi.fn(),
   openSettingsFolder: vi.fn(),
+  listShortcuts: vi.fn(),
+  listRegistrationFailures: vi.fn(),
 }));
 
 vi.mock("../../bindings", () => ({ commands }));
@@ -45,7 +47,20 @@ beforeEach(() => {
     return Promise.resolve(preferences);
   });
   commands.openSettingsFolder.mockResolvedValue(null);
+  commands.listShortcuts.mockResolvedValue([]);
+  commands.listRegistrationFailures.mockResolvedValue([]);
 });
+
+function overriding(label: string): Shortcut {
+  return {
+    id: label,
+    label,
+    hotkey: "Win+KeyV",
+    action: { type: "pasteText", text: "a" },
+    isEnabled: true,
+    overridesSystem: true,
+  };
+}
 
 describe("SettingsPage", () => {
   it("shows the saved preferences", async () => {
@@ -85,5 +100,20 @@ describe("SettingsPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: he.settings.open }));
 
     await waitFor(() => expect(commands.openSettingsFolder).toHaveBeenCalledWith());
+  });
+
+  it("shows that the keyboard is not listened to without overrides", async () => {
+    renderPage();
+
+    expect(await screen.findByText(he.settings.listeningOff)).toBeTruthy();
+  });
+
+  it("shows why the keyboard is listened to, and which shortcuts need it", async () => {
+    commands.listShortcuts.mockResolvedValue([overriding("לוח"), overriding("סייר")]);
+    renderPage();
+
+    expect(await screen.findByText(he.settings.listeningOn(2))).toBeTruthy();
+    expect(screen.getByText("לוח")).toBeTruthy();
+    expect(screen.getByText("סייר")).toBeTruthy();
   });
 });

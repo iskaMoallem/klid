@@ -1,4 +1,4 @@
-import type { Action, AppError, Theme } from "../bindings";
+import type { Action, AppError, SystemShortcutName, Theme } from "../bindings";
 
 type ToolCardText = { badge: string; description: string };
 
@@ -30,6 +30,13 @@ export const he = {
     settingsFolder: "תיקיית ההגדרות",
     settingsFolderHint: "שם נשמרים הקיצורים",
     open: "פתיחה",
+    privacy: "פרטיות",
+    keyboardListening: "האזנה למקלדת",
+    keyboardListeningHint: "רק כשיש קיצור שדורס קיצור של Windows",
+    listeningOn: (count: number) =>
+      count === 1 ? "פעילה, בגלל קיצור אחד" : `פעילה, בגלל ${count} קיצורים`,
+    listeningOff: "כבויה",
+    listeningShortcuts: "הקיצורים שדורסים את Windows",
   },
   about: {
     version: (version: string) => `גרסה ${version}`,
@@ -47,6 +54,34 @@ export const he = {
     edit: "עריכה",
     enabled: "פעיל",
     notWorking: (reason: string) => `לא פעיל: ${reason} אפשר לערוך או למחוק.`,
+    overridesWindows: "דורס את Windows",
+  },
+  overrides: {
+    question: (name: string) =>
+      `זה קיצור של Windows (${name}). לדרוס אותו? כדי לעשות את זה, Klid יאזין למקלדת ויחפש רק את הצירופים שדרסתם.`,
+    confirm: "כן, לדרוס",
+    decline: "לא, צירוף אחר",
+    unanswered: "צריך לבחור אם לדרוס את הקיצור של Windows.",
+    chosen: (name: string) => `הקיצור הזה ידרוס את ${name} של Windows.`,
+    names: {
+      clipboardHistory: "היסטוריית הלוח",
+      fileExplorer: "סייר הקבצים",
+      showDesktop: "הצגת שולחן העבודה",
+      run: "חלון ההפעלה",
+      settings: "הגדרות Windows",
+      search: "החיפוש",
+      quickLinks: "תפריט הקישורים המהירים",
+      quickSettings: "ההגדרות המהירות",
+      notificationCenter: "מרכז ההודעות",
+      widgets: "הווידג'טים",
+      voiceTyping: "ההקלדה הקולית",
+      cast: "שידור למסך אלחוטי",
+      project: "בחירת מסך",
+      minimizeAll: "מזעור כל החלונות",
+      gameBar: "Game Bar",
+      screenSnip: "צילום מסך",
+      copilotKey: "מקש Copilot",
+    } satisfies Record<SystemShortcutName, string>,
   },
   actions: {
     types: {

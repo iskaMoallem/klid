@@ -7,8 +7,10 @@ use ::windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_V,
 };
 
+use crate::domain::{Modifier, Modifiers};
 use crate::error::{AppError, AppResult};
 
+const MENU_MASK_KEY: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
 const MODIFIER_KEYS: [VIRTUAL_KEY; 5] = [VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN];
 const RELEASE_TIMEOUT: Duration = Duration::from_secs(2);
 const POLL_INTERVAL: Duration = Duration::from_millis(10);
@@ -32,6 +34,25 @@ pub fn wait_for_modifiers_release() -> AppResult<()> {
     Ok(())
 }
 
+pub fn pressed_modifiers() -> Modifiers {
+    [
+        (Modifier::Ctrl, is_key_down(VK_CONTROL)),
+        (Modifier::Alt, is_key_down(VK_MENU)),
+        (Modifier::Shift, is_key_down(VK_SHIFT)),
+        (Modifier::Win, is_key_down(VK_LWIN) || is_key_down(VK_RWIN)),
+    ]
+    .into_iter()
+    .filter_map(|(modifier, is_down)| is_down.then_some(modifier))
+    .collect()
+}
+
+pub fn send_menu_mask() -> AppResult<()> {
+    send_all(&[
+        key_input(MENU_MASK_KEY, KeyDirection::Down),
+        key_input(MENU_MASK_KEY, KeyDirection::Up),
+    ])
+}
+
 pub fn send_copy() -> AppResult<()> {
     send_control_combination(VK_C)
 }
@@ -47,9 +68,13 @@ fn send_control_combination(key: VIRTUAL_KEY) -> AppResult<()> {
         key_input(key, KeyDirection::Up),
         key_input(VK_CONTROL, KeyDirection::Up),
     ];
+    send_all(&inputs)
+}
+
+fn send_all(inputs: &[INPUT]) -> AppResult<()> {
     let input_size =
         i32::try_from(size_of::<INPUT>()).map_err(|error| AppError::platform(&error))?;
-    let sent = send_inputs(&inputs, input_size);
+    let sent = send_inputs(inputs, input_size);
     if usize::try_from(sent).is_ok_and(|count| count == inputs.len()) {
         Ok(())
     } else {

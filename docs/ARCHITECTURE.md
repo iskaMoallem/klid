@@ -103,16 +103,17 @@ No abbreviations except universal ones (`id`, `ui`).
 
 `services::ports` defines the traits that services depend on. `platform` and `storage` implement them. Tests implement them with in-memory fakes.
 
-| Port                 | Responsibility                            | Implementation                              |
-| -------------------- | ----------------------------------------- | ------------------------------------------- |
-| `SettingsStore`      | Load and save `Settings`                  | `storage::JsonSettingsStore`                |
-| `HotkeyRegistrar`    | Register and unregister global hotkeys    | `platform::windows::GlobalHotkeyRegistrar`  |
-| `TextOutput`         | Deliver text to the focused application   | `platform::windows::ClipboardTextOutput`    |
-| `TextSelection`      | Read and replace the selected text        | `platform::windows::ClipboardTextSelection` |
-| `KeyboardLayouts`    | Provide the layouts to convert between    | `platform::windows::WindowsKeyboardLayouts` |
-| `TaskbarThemeSource` | Read the taskbar theme and report changes | `platform::windows::RegistryTaskbarTheme`   |
-| `Autostart`          | Turn launching with Windows on or off     | `platform::windows::PluginAutostart`        |
-| `FolderOpener`       | Open a folder in File Explorer            | `platform::windows::PluginFolderOpener`     |
+| Port                      | Responsibility                                         | Implementation                               |
+| ------------------------- | ------------------------------------------------------ | -------------------------------------------- |
+| `SettingsStore`           | Load and save `Settings`                               | `storage::JsonSettingsStore`                 |
+| `HotkeyRegistrar`         | Register and unregister global hotkeys                 | `platform::windows::GlobalHotkeyRegistrar`   |
+| `SystemHotkeyInterceptor` | Take over Windows shortcuts the user chose to override | `platform::windows::KeyboardHookInterceptor` |
+| `TextOutput`              | Deliver text to the focused application                | `platform::windows::ClipboardTextOutput`     |
+| `TextSelection`           | Read and replace the selected text                     | `platform::windows::ClipboardTextSelection`  |
+| `KeyboardLayouts`         | Provide the layouts to convert between                 | `platform::windows::WindowsKeyboardLayouts`  |
+| `TaskbarThemeSource`      | Read the taskbar theme and report changes              | `platform::windows::RegistryTaskbarTheme`    |
+| `Autostart`               | Turn launching with Windows on or off                  | `platform::windows::PluginAutostart`         |
+| `FolderOpener`            | Open a folder in File Explorer                         | `platform::windows::PluginFolderOpener`      |
 
 The tray icon follows the taskbar: a black key on a light taskbar, a white key on a dark one. See [decision 0006](decisions/0006-icons.md).
 
@@ -142,6 +143,7 @@ src-tauri/src/
 │   │   ├── keyboard_layout.rs
 │   │   └── layout_converter.rs
 │   ├── shortcut.rs
+│   ├── system_shortcut.rs
 │   ├── preferences.rs
 │   ├── settings.rs
 │   └── taskbar_theme.rs
@@ -169,6 +171,8 @@ src-tauri/src/
 │       ├── clipboard.rs
 │       ├── clipboard_snapshot.rs
 │       ├── keyboard.rs
+│       ├── keyboard_hook.rs
+│       ├── virtual_keys.rs
 │       ├── keyboard_layouts.rs
 │       ├── plugin_autostart.rs
 │       ├── plugin_folder_opener.rs
@@ -206,6 +210,7 @@ src/
 │   │   │   ├── EditorDialog.tsx
 │   │   │   ├── ShortcutFields.tsx
 │   │   │   ├── useShortcutDraft.ts
+│   │   │   ├── OverrideQuestion.tsx
 │   │   │   └── DeleteConfirmation.tsx
 │   │   └── actions/
 │   │       ├── actionTypes.ts
@@ -220,7 +225,9 @@ src/
 │   ├── settings/
 │   │   ├── SettingsPage.tsx
 │   │   ├── SettingsSection.tsx
-│   │   └── SettingRow.tsx
+│   │   ├── SettingRow.tsx
+│   │   ├── KeyboardListeningRow.tsx
+│   │   └── listeningShortcuts.ts
 │   ├── about/
 │   │   └── AboutPage.tsx
 │   ├── welcome/
@@ -253,6 +260,7 @@ src/
 ├── lib/
 │   ├── links.ts
 │   ├── formatHotkey.ts
+│   ├── systemShortcuts.ts
 │   ├── readHotkey.ts
 │   └── errorMessage.ts
 ├── i18n/
@@ -295,7 +303,7 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 | `Hotkey`      | `Modifiers` + `Key`                                                                                 | Parsed from and displayed as `Ctrl+Shift+Digit2`. Requires at least one of `Ctrl`, `Alt`, `Win`, unless the key is `F13`–`F24`                                                          |
 | `Action`      | enum: `PasteText { text }`, `FixLayout { switch_language }`, `Unsupported`                          | New behaviour is a new variant, never a flag. Fields only configure their own variant. `Unsupported` holds an action from a newer version as its original JSON, and is never registered |
 | `ShortcutId`  | newtype over a UUID                                                                                 |                                                                                                                                                                                         |
-| `Shortcut`    | `id`, `label`, `hotkey`, `action`, `is_enabled`                                                     |                                                                                                                                                                                         |
+| `Shortcut`    | `id`, `label`, `hotkey`, `action`, `is_enabled`, `overrides_system`                                 | `overrides_system` is set only after the user agrees to override a Windows shortcut. See [decision 0008](decisions/0008-keyboard-hook-only-for-overrides.md)                            |
 | `Preferences` | `launch_at_startup`, `notify_on_close`, `theme` (`System`, `Light`, `Dark`), `onboarding_completed` | Windows starts Klid only when `launch_at_startup && onboarding_completed`, applied on every start and every change, in installed builds only                                            |
 | `Settings`    | `version`, `shortcuts`, `preferences`                                                               | `version` increases with every format change, with a migration                                                                                                                          |
 
@@ -303,7 +311,9 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 
 ## Data flow
 
-**Reserved hotkeys:** Ctrl with A, C, F, N, O, P, S, T, V, W, X, Y or Z, and Alt+F4, are editing and window commands that every program relies on. `Hotkey::is_reserved_by_system` defines them, and `ShortcutService` refuses to save or register them. The rule is not part of parsing, so an older settings file that contains one still loads, and the shortcut is skipped at registration. Overriding a system shortcut is a separate, explicit feature.
+**Reserved hotkeys:** Ctrl with A, C, F, N, O, P, S, T, V, W, X, Y or Z, and Alt+F4, are editing and window commands that every program relies on. Win+L locks the computer, and Windows handles it before any program. `Hotkey::is_reserved_by_system` defines them, and `ShortcutService` refuses to save or register them. The rule is not part of parsing, so an older settings file that contains one still loads, and the shortcut is skipped at registration. Overriding a Windows shortcut is a separate, explicit feature.
+
+**Overriding a Windows shortcut:** a shortcut with `overrides_system` is not registered with `HotkeyRegistrar`. `ShortcutService` hands every active override to `SystemHotkeyInterceptor`, which installs a low-level keyboard hook only while that list is not empty. See [decision 0008](decisions/0008-keyboard-hook-only-for-overrides.md).
 
 **Changing a shortcut:**
 `ShortcutEditor` → `useShortcuts` → generated command → `commands::shortcuts` → `ShortcutService` → validate → `HotkeyRegistrar` → `SettingsStore` → result back to the UI.
@@ -311,14 +321,18 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 The registrar runs before the store, so a hotkey that is taken by another program is never saved.
 
 **Pressing a shortcut:**
-Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a worker thread → the ports the action needs (`TextOutput` for `PasteText`; `KeyboardLayouts` and `TextSelection` for `FixLayout`).
+Windows → `GlobalHotkeyRegistrar` (or `KeyboardHookInterceptor`, for an override) → `ShortcutId` → `ActionRunner` on a worker thread → the ports the action needs (`TextOutput` for `PasteText`; `KeyboardLayouts` and `TextSelection` for `FixLayout`).
 
 **Fixing the layout:** `ActionRunner` reads the two layouts and the selected text, `LayoutConverter` detects the source layout and converts, `TextSelection` replaces the selection, and, when `switch_language` is set, `KeyboardLayouts` switches the keyboard of the foreground window to the target layout. See [decision 0004](decisions/0004-layout-map-from-windows.md).
 
 **The clipboard:** pasting and reading the selection both go through `platform::windows::clipboard`. A `ClipboardSnapshot` saves every clipboard format first (text, formatting, images, files) and restores it on `Drop`, so it is restored even when the action fails. See [decision 0005](decisions/0005-restore-every-clipboard-format.md). The selection is read by sending `Ctrl+C` and waiting for `GetClipboardSequenceNumber` to change. No change means nothing was selected.
 
 **Recording a hotkey in the UI:**
-`HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded.
+`HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded. Pausing also removes the keyboard hook.
+
+When a hotkey is recorded, `useShortcutDraft` looks it up in `SYSTEM_SHORTCUTS`. A Windows shortcut gets a question before it can be saved: yes sets `overridesSystem`, no puts the previous hotkey back. Any other hotkey goes to `check_hotkey`, which tries to register it for a moment, so a hotkey taken by another program is reported while recording and not only on save. The Copilot key is shown by name, not as Shift, Win and F23.
+
+**Keyboard listening in settings:** the Privacy section shows whether the hook is active and lists the shortcuts that need it, computed by `listeningShortcuts` from the same shortcuts and registration failures as the list.
 
 ---
 

@@ -12,7 +12,7 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub const CURRENT_VERSION: u32 = 2;
+    pub const CURRENT_VERSION: u32 = 3;
 }
 
 impl Default for Settings {

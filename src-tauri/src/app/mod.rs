@@ -11,10 +11,10 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{Shortcut as PluginShortcut, ShortcutEvent, ShortcutState};
 
 use crate::commands;
-use crate::domain::Settings;
+use crate::domain::{Settings, ShortcutId};
 use crate::platform::windows::{
-    ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, PluginAutostart,
-    PluginFolderOpener, RegistryTaskbarTheme, WindowsKeyboardLayouts,
+    ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, KeyboardHookInterceptor,
+    PluginAutostart, PluginFolderOpener, RegistryTaskbarTheme, WindowsKeyboardLayouts,
 };
 use crate::services::ports::{LoadedSettings, SettingsStore, TaskbarThemeSource};
 use crate::services::{
@@ -78,7 +78,15 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     }
 
     let registrar = Arc::new(GlobalHotkeyRegistrar::new(app.clone()));
-    let shortcuts = Arc::new(ShortcutService::new(settings, registrar.clone()));
+    let hook_app = app.clone();
+    let interceptor = Arc::new(KeyboardHookInterceptor::new(move |shortcut_id| {
+        run_shortcut(&hook_app, shortcut_id);
+    }));
+    let shortcuts = Arc::new(ShortcutService::new(
+        settings,
+        registrar.clone(),
+        interceptor,
+    ));
     let runner = Arc::new(ActionRunner::new(
         shortcuts.clone(),
         ActionPorts {
@@ -125,7 +133,13 @@ fn handle_hotkey(app: &AppHandle, pressed: &PluginShortcut, event: ShortcutEvent
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
-    let Some(shortcut_id) = state.registrar.shortcut_id_for(pressed) else {
+    if let Some(shortcut_id) = state.registrar.shortcut_id_for(pressed) {
+        run_shortcut(app, shortcut_id);
+    }
+}
+
+fn run_shortcut(app: &AppHandle, shortcut_id: ShortcutId) {
+    let Some(state) = app.try_state::<AppState>() else {
         return;
     };
     let runner = state.runner.clone();

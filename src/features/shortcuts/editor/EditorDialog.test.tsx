@@ -9,12 +9,18 @@ import { EditorDialog } from "./EditorDialog";
 
 const commands = vi.hoisted(() => ({
   listKeys: vi.fn(),
+  pauseHotkeys: vi.fn(),
+  resumeHotkeys: vi.fn(),
+  checkHotkey: vi.fn(),
   removeShortcut: vi.fn(),
   addShortcut: vi.fn(),
   updateShortcut: vi.fn(),
 }));
 
-vi.mock("../../../bindings", () => ({ commands }));
+vi.mock("../../../bindings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../bindings")>()),
+  commands,
+}));
 
 const email: Shortcut = {
   id: "fada6093-4e98-4d90-b476-f43ce9e09504",
@@ -22,6 +28,7 @@ const email: Shortcut = {
   hotkey: "Ctrl+Shift+Digit2",
   action: { type: "pasteText", text: "name@example.com" },
   isEnabled: true,
+  overridesSystem: false,
 };
 
 function renderDialog(dialog: ReactElement) {
@@ -29,10 +36,38 @@ function renderDialog(dialog: ReactElement) {
   return render(<QueryClientProvider client={client}>{dialog}</QueryClientProvider>);
 }
 
+type Modifiers = { ctrlKey?: boolean; altKey?: boolean; shiftKey?: boolean; metaKey?: boolean };
+
+async function record(code: string, modifiers: Modifiers) {
+  await waitFor(() => expect(commands.listKeys).toHaveBeenCalled());
+  const before = screen.getByRole("button", { name: new RegExp(he.recorder.record) }).textContent;
+  await waitFor(() => {
+    const recorder = screen.getByRole("button", { name: new RegExp(he.recorder.record) });
+    fireEvent.click(recorder);
+    fireEvent.keyDown(recorder, { code, ...modifiers });
+    expect(recorder.textContent).not.toBe(before);
+  });
+}
+
+function fillNewShortcut() {
+  fireEvent.change(screen.getByLabelText(he.editor.label), { target: { value: "מייל" } });
+  fireEvent.change(screen.getByLabelText(he.editor.text), { target: { value: "me@example.com" } });
+}
+
+function overrideQuestion(name: keyof typeof he.overrides.names) {
+  return screen.queryByText(he.overrides.question(he.overrides.names[name]));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  commands.listKeys.mockResolvedValue([]);
+  commands.listKeys.mockResolvedValue(["KeyT", "KeyV", "F23"]);
+  commands.pauseHotkeys.mockResolvedValue(null);
+  commands.resumeHotkeys.mockResolvedValue([]);
+  commands.checkHotkey.mockResolvedValue(null);
   commands.removeShortcut.mockResolvedValue(null);
+  commands.addShortcut.mockImplementation((draft: object) =>
+    Promise.resolve({ id: "2", ...draft }),
+  );
 });
 
 describe("EditorDialog", () => {
@@ -80,6 +115,65 @@ describe("EditorDialog", () => {
 
     expect(commands.removeShortcut).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: he.editor.delete })).toBeTruthy();
+  });
+
+  it("asks before overriding a Windows shortcut, and saves the answer", async () => {
+    renderDialog(<EditorDialog shortcut={null} actionType="pasteText" onClose={vi.fn()} />);
+    fillNewShortcut();
+
+    await record("KeyV", { metaKey: true });
+    expect(overrideQuestion("clipboardHistory")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: he.overrides.confirm }));
+    fireEvent.click(screen.getByRole("button", { name: he.editor.save }));
+
+    await waitFor(() => expect(commands.addShortcut).toHaveBeenCalled());
+    expect(commands.addShortcut).toHaveBeenCalledWith({
+      label: "מייל",
+      hotkey: "Win+KeyV",
+      action: { type: "pasteText", text: "me@example.com" },
+      overridesSystem: true,
+    });
+    expect(commands.checkHotkey).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the previous hotkey when overriding is declined", async () => {
+    renderDialog(<EditorDialog shortcut={email} actionType="pasteText" onClose={vi.fn()} />);
+
+    await record("KeyV", { metaKey: true });
+    fireEvent.click(screen.getByRole("button", { name: he.overrides.decline }));
+
+    expect(overrideQuestion("clipboardHistory")).toBeNull();
+    expect(screen.getByText("Shift")).toBeTruthy();
+  });
+
+  it("does not save while the question is unanswered", async () => {
+    renderDialog(<EditorDialog shortcut={null} actionType="pasteText" onClose={vi.fn()} />);
+    fillNewShortcut();
+
+    await record("KeyV", { metaKey: true });
+    fireEvent.click(screen.getByRole("button", { name: he.editor.save }));
+
+    expect(screen.getByRole("alert").textContent).toBe(he.overrides.unanswered);
+    expect(commands.addShortcut).not.toHaveBeenCalled();
+  });
+
+  it("warns while recording that a hotkey is taken", async () => {
+    commands.checkHotkey.mockRejectedValue({ kind: "HotkeyTaken", detail: "Ctrl+Alt+KeyT" });
+    renderDialog(<EditorDialog shortcut={null} actionType="pasteText" onClose={vi.fn()} />);
+
+    await record("KeyT", { ctrlKey: true, altKey: true });
+
+    expect((await screen.findByRole("alert")).textContent).toBe(he.errors.HotkeyTaken);
+    expect(commands.checkHotkey).toHaveBeenCalledWith("Ctrl+Alt+KeyT", null);
+  });
+
+  it("shows the Copilot key by name", async () => {
+    renderDialog(<EditorDialog shortcut={null} actionType="pasteText" onClose={vi.fn()} />);
+
+    await record("F23", { shiftKey: true, metaKey: true });
+
+    expect(screen.getAllByText(he.overrides.names.copilotKey).length).toBeGreaterThan(0);
+    expect(overrideQuestion("copilotKey")).toBeTruthy();
   });
 
   it("edits a tool without a name field or a delete button", () => {

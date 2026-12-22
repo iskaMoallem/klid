@@ -5,11 +5,16 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "notification:default",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
-        { "url": "https://github.com/iskaMoallem/klid" },
-        { "url": "https://github.com/iskaMoallem/klid/*" }
+        {
+          "url": "https://github.com/iskaMoallem/klid"
+        },
+        {
+          "url": "https://github.com/iskaMoallem/klid/*"
+        }
       ]
     }
   ]

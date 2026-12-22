@@ -1,3 +1,4 @@
+mod events;
 mod preferences;
 mod settings_folder;
 mod shortcuts;
@@ -5,9 +6,11 @@ mod startup;
 
 use specta_typescript::Typescript;
 use tauri::Wry;
-use tauri_specta::{Builder, collect_commands};
+use tauri_specta::{Builder, collect_commands, collect_events};
 
 use crate::domain::Modifier;
+
+pub use events::WindowHidden;
 
 pub const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts");
 
@@ -15,6 +18,7 @@ pub const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bin
 pub fn builder() -> Builder<Wry> {
     Builder::<Wry>::new()
         .typ::<Modifier>()
+        .events(collect_events![WindowHidden])
         .commands(collect_commands![
             shortcuts::list_shortcuts,
             shortcuts::add_shortcut,

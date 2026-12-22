@@ -1,22 +1,15 @@
 import { type FormEvent, useState } from "react";
 
-import type { Shortcut, ShortcutDraft } from "../../../bindings";
+import type { Shortcut } from "../../../bindings";
 import { Button } from "../../../components/Button";
 import { Dialog } from "../../../components/Dialog";
-import { HotkeyRecorder } from "../../../components/HotkeyRecorder";
-import { TextField } from "../../../components/TextField";
 import { he } from "../../../i18n/he";
 import { errorMessage } from "../../../lib/errorMessage";
-import { ActionForm } from "../actions/ActionForm";
-import {
-  type ActionType,
-  type SupportedAction,
-  actionProblem,
-  emptyAction,
-  isSupported,
-} from "../actions/actionTypes";
+import type { ActionType } from "../actions/actionTypes";
 import { useAddShortcut, useRemoveShortcut, useUpdateShortcut } from "../useShortcuts";
 import { DeleteConfirmation } from "./DeleteConfirmation";
+import { ShortcutFields } from "./ShortcutFields";
+import { useShortcutDraft } from "./useShortcutDraft";
 import "./EditorDialog.css";
 
 type EditorDialogProps = {
@@ -24,26 +17,6 @@ type EditorDialogProps = {
   actionType: ActionType;
   onClose: () => void;
 };
-
-function initialAction(shortcut: Shortcut | null, actionType: ActionType): SupportedAction {
-  return shortcut !== null && isSupported(shortcut.action)
-    ? shortcut.action
-    : emptyAction(actionType);
-}
-
-function missingFieldMessage(
-  label: string,
-  hotkey: string | null,
-  action: SupportedAction,
-): string | null {
-  if (label.trim() === "") {
-    return he.editor.missingLabel;
-  }
-  if (hotkey === null) {
-    return he.editor.missingHotkey;
-  }
-  return actionProblem(action);
-}
 
 function editorTitle(shortcut: Shortcut | null, actionType: ActionType): string {
   if (actionType !== "pasteText") {
@@ -53,13 +26,9 @@ function editorTitle(shortcut: Shortcut | null, actionType: ActionType): string 
 }
 
 export function EditorDialog({ shortcut, actionType, onClose }: EditorDialogProps) {
-  const isTool = actionType !== "pasteText";
-  const canDelete = shortcut !== null && !isTool;
+  const draft = useShortcutDraft(shortcut, actionType);
+  const canDelete = shortcut !== null && !draft.isTool;
   const title = editorTitle(shortcut, actionType);
-  const [label, setLabel] = useState(shortcut?.label ?? (isTool ? title : ""));
-  const [hotkey, setHotkey] = useState<string | null>(shortcut?.hotkey ?? null);
-  const [action, setAction] = useState(() => initialAction(shortcut, actionType));
-  const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const addShortcut = useAddShortcut();
   const updateShortcut = useUpdateShortcut();
@@ -73,17 +42,15 @@ export function EditorDialog({ shortcut, actionType, onClose }: EditorDialogProp
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const missing = missingFieldMessage(label, hotkey, action);
-    setValidationMessage(missing);
-    if (missing !== null || hotkey === null) {
+    const shortcutDraft = draft.toDraft();
+    if (shortcutDraft === null) {
       return;
     }
-    const draft: ShortcutDraft = { label: label.trim(), hotkey, action };
     const options = { onSuccess: onClose };
     if (shortcut === null) {
-      addShortcut.mutate(draft, options);
+      addShortcut.mutate(shortcutDraft, options);
     } else {
-      updateShortcut.mutate({ id: shortcut.id, draft }, options);
+      updateShortcut.mutate({ id: shortcut.id, draft: shortcutDraft }, options);
     }
   }
 
@@ -94,24 +61,14 @@ export function EditorDialog({ shortcut, actionType, onClose }: EditorDialogProp
   }
 
   const message =
-    validationMessage ?? (failedMutation === undefined ? null : errorMessage(failedMutation.error));
-  const recorder = <HotkeyRecorder label={he.editor.hotkey} hotkey={hotkey} onChange={setHotkey} />;
+    draft.validationMessage ??
+    (failedMutation === undefined ? null : errorMessage(failedMutation.error));
 
   return (
     <Dialog label={title} onClose={onClose}>
       <form className="editor-dialog" onSubmit={handleSubmit}>
         <h2 className="editor-dialog__title">{title}</h2>
-        {!isTool && (
-          <TextField
-            label={he.editor.label}
-            value={label}
-            placeholder={he.editor.labelPlaceholder}
-            onChange={setLabel}
-          />
-        )}
-        {isTool && recorder}
-        <ActionForm action={action} onChange={setAction} />
-        {!isTool && recorder}
+        <ShortcutFields draft={draft} />
         {message !== null && (
           <p className="editor-dialog__error" role="alert">
             {message}

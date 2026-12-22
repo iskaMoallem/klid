@@ -1,0 +1,116 @@
+.welcome {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: var(--space-6);
+}
+
+.welcome__step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.welcome__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.welcome__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.welcome__icon {
+  width: 64px;
+  height: 64px;
+}
+
+.welcome__wordmark {
+  --wordmark-height: 32px;
+}
+
+.welcome__title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: 700;
+}
+
+.welcome__text {
+  max-width: 340px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.welcome__setting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-small);
+}
+
+.welcome__error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+}
+
+.welcome__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.welcome__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.welcome__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-control-off);
+  transition: width var(--transition);
+}
+
+.welcome__dots .welcome__dot--current {
+  width: 18px;
+  background: var(--color-accent);
+}
+
+.tray {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.tray__icon {
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 4px;
+  outline: 1px solid var(--color-border-strong);
+}

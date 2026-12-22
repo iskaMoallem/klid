@@ -204,6 +204,8 @@ src/
 │   │   ├── useShortcuts.ts
 │   │   ├── editor/
 │   │   │   ├── EditorDialog.tsx
+│   │   │   ├── ShortcutFields.tsx
+│   │   │   ├── useShortcutDraft.ts
 │   │   │   └── DeleteConfirmation.tsx
 │   │   └── actions/
 │   │       ├── actionTypes.ts
@@ -221,6 +223,16 @@ src/
 │   │   └── SettingRow.tsx
 │   ├── about/
 │   │   └── AboutPage.tsx
+│   ├── welcome/
+│   │   ├── WelcomeScreen.tsx
+│   │   ├── IntroStep.tsx
+│   │   ├── FirstShortcutStep.tsx
+│   │   ├── ReadyStep.tsx
+│   │   ├── TrayIllustration.tsx
+│   │   └── ProgressDots.tsx
+│   ├── closeNotice/
+│   │   ├── useCloseNotice.ts
+│   │   └── shouldNotify.ts
 │   └── startup/
 ├── components/
 │   ├── Page.tsx
@@ -258,6 +270,10 @@ src/
 
 **Preferences** are saved as soon as they change, with no save button. `useSetPreferences` shows the new value at once and puts the previous one back if saving fails, and the page shows why.
 
+**Welcome screen:** `AppShell` shows `WelcomeScreen` instead of the sidebar and pages when `StartupReport::shows_welcome` is true and `onboarding_completed` is still false, and shows nothing until both are known. The first-shortcut step uses the same `useShortcutDraft` and `ShortcutFields` as `EditorDialog`, so the fields and their checks exist once.
+
+**Close notice:** when the window is hidden, the core emits the typed `WindowHidden` event (`window-hidden`). `useCloseNotice` listens for it and, if `notify_on_close` is on, shows a Windows notification through `tauri-plugin-notification`, at most once per launch. The text lives in `he.ts` like all other UI text, which is why the UI sends it and not the core.
+
 **Opening things outside the window:** the settings folder is opened by the `open_settings_folder` command, which asks `SettingsStore` for its folder, so the UI never builds or sees a path. Links open in the default browser through `tauri-plugin-opener`; the capability in `src-tauri/capabilities/default.json` allows only the project's GitHub addresses.
 
 A component's styles sit beside it in `Name.css`, use only the variables from `tokens.css`, and use logical properties (`inset-inline-start`, `text-align: start`) so the layout follows `dir="rtl"`.
@@ -280,7 +296,7 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 | `Action`      | enum: `PasteText { text }`, `FixLayout { switch_language }`, `Unsupported`                          | New behaviour is a new variant, never a flag. Fields only configure their own variant. `Unsupported` holds an action from a newer version as its original JSON, and is never registered |
 | `ShortcutId`  | newtype over a UUID                                                                                 |                                                                                                                                                                                         |
 | `Shortcut`    | `id`, `label`, `hotkey`, `action`, `is_enabled`                                                     |                                                                                                                                                                                         |
-| `Preferences` | `launch_at_startup`, `notify_on_close`, `theme` (`System`, `Light`, `Dark`), `onboarding_completed` | `launch_at_startup` is the source of truth for the autostart plugin, applied on every start and every change, in installed builds only                                                  |
+| `Preferences` | `launch_at_startup`, `notify_on_close`, `theme` (`System`, `Light`, `Dark`), `onboarding_completed` | Windows starts Klid only when `launch_at_startup && onboarding_completed`, applied on every start and every change, in installed builds only                                            |
 | `Settings`    | `version`, `shortcuts`, `preferences`                                                               | `version` increases with every format change, with a migration                                                                                                                          |
 
 ---
@@ -356,11 +372,12 @@ The UI maps `kind` to a message in `i18n/he.ts`. Rust never produces user-facing
 
 ## Launch modes
 
-| Mode        | Trigger                                      | Behaviour             |
-| ----------- | -------------------------------------------- | --------------------- |
-| `FirstRun`  | `onboarding_completed` is false              | Open the welcome flow |
-| `Manual`    | Started by the user                          | Open the main window  |
-| `Autostart` | Started with Windows, argument `--autostart` | Tray only             |
+| Mode        | Trigger                                      | Behaviour                                                                  |
+| ----------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| `Manual`    | Started by the user                          | Open the main window, with the welcome screen until `onboarding_completed` |
+| `Autostart` | Started with Windows, argument `--autostart` | Tray only, never the welcome screen                                        |
+
+`LaunchMode::shows_welcome` decides whether the welcome screen opens, and is tested on its own.
 
 Closing the window hides it. The app exits only from the tray menu.
 A second instance focuses the first one's window and exits.

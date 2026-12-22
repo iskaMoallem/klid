@@ -37,6 +37,7 @@ pub fn run() -> tauri::Result<()> {
                 .build(),
         )
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(handle_hotkey)
@@ -47,6 +48,7 @@ pub fn run() -> tauri::Result<()> {
             if cfg!(debug_assertions) {
                 commands::export_bindings(&commands, commands::BINDINGS_PATH)?;
             }
+            commands.mount_events(app)?;
             start(app.handle())
         })
         .on_window_event(window::hide_instead_of_closing)
@@ -59,8 +61,8 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     ));
     let loaded = store.load()?;
     let arguments: Vec<String> = std::env::args().collect();
-    let launch_mode = LaunchMode::detect(&loaded.settings, &arguments);
-    let (settings, report) = split_loaded(loaded);
+    let launch_mode = LaunchMode::detect(&arguments);
+    let (settings, report) = split_loaded(loaded, launch_mode);
     app.manage(SettingsFolder::new(
         store.clone(),
         Arc::new(PluginFolderOpener::new(app.clone())),
@@ -105,12 +107,13 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn split_loaded(loaded: LoadedSettings) -> (Settings, StartupReport) {
+fn split_loaded(loaded: LoadedSettings, launch_mode: LaunchMode) -> (Settings, StartupReport) {
     let report = StartupReport {
         corrupt_settings_backup: loaded
             .corrupt_backup
             .map(|backup| backup.display().to_string()),
         newer_settings_version: loaded.newer_version,
+        shows_welcome: launch_mode.shows_welcome(loaded.settings.preferences.onboarding_completed),
     };
     (loaded.settings, report)
 }

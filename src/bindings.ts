@@ -21,6 +21,11 @@ export const commands = {
 	openSettingsFolder: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_settings_folder", undefined, options),
 };
 
+/** Events */
+export const events = {
+	windowHidden: makeEvent<WindowHidden, WindowHidden>("window-hidden"),
+};
+
 /** Built-in Tauri events */
 export const tauriEvents = {
 	/** A window was resized. Payload: the new inner size, in physical pixels. */
@@ -101,14 +106,18 @@ export type StartupReport = StartupReport_Serialize | StartupReport_Deserialize;
 export type StartupReport_Deserialize = {
 	corruptSettingsBackup?: string | null,
 	newerSettingsVersion?: number | null,
+	showsWelcome: boolean,
 };
 
 export type StartupReport_Serialize = {
 	corruptSettingsBackup: string | null,
 	newerSettingsVersion: number | null,
+	showsWelcome: boolean,
 };
 
 export type Theme = "system" | "light" | "dark";
+
+export type WindowHidden = null;
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

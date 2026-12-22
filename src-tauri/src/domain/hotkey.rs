@@ -49,8 +49,10 @@ impl Hotkey {
     pub fn is_reserved_by_system(self) -> bool {
         let only_ctrl = Modifiers::default().with(Modifier::Ctrl);
         let only_alt = Modifiers::default().with(Modifier::Alt);
+        let only_win = Modifiers::default().with(Modifier::Win);
         (self.modifiers == only_ctrl && CTRL_EDITING_KEYS.contains(&self.key))
             || (self.modifiers == only_alt && self.key == Key::F4)
+            || (self.modifiers == only_win && self.key == Key::KeyL)
     }
 }
 
@@ -197,7 +199,7 @@ mod tests {
 
     #[test]
     fn editing_and_window_shortcuts_are_reserved() {
-        for text in ["Ctrl+KeyC", "Ctrl+KeyV", "Ctrl+KeyZ", "Alt+F4"] {
+        for text in ["Ctrl+KeyC", "Ctrl+KeyV", "Ctrl+KeyZ", "Alt+F4", "Win+KeyL"] {
             assert!(
                 text.parse::<Hotkey>().unwrap().is_reserved_by_system(),
                 "{text}"

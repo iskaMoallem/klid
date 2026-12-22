@@ -134,6 +134,7 @@ mod tests {
                     text: "me@example.com".to_owned(),
                 },
                 is_enabled: true,
+                overrides_system: false,
             }],
             ..Settings::default()
         }
@@ -256,7 +257,8 @@ mod tests {
             "label": "פתקים",
             "hotkey": "Ctrl+Alt+KeyN",
             "action": { "type": "openApp", "path": "C:\\notes.exe", "arguments": ["--new"] },
-            "isEnabled": true
+            "isEnabled": true,
+            "overridesSystem": false
         });
         let mut original = serde_json::to_value(Settings::default()).unwrap();
         original["shortcuts"] = json!([unknown]);

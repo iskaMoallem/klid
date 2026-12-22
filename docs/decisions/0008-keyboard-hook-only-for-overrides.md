@@ -1,0 +1,27 @@
+# 0008. A keyboard hook only for shortcuts that override Windows
+
+**Status:** Accepted
+
+## Context
+
+Klid registers its shortcuts with `RegisterHotKey`. Windows then tells Klid only about those exact key combinations, and Klid never sees any other key press. That is the privacy promise in the architecture document.
+
+Windows keeps some combinations for itself, such as Win+V for the clipboard history or Win+E for File Explorer, and the Copilot key, which sends Win+Shift+F23. `RegisterHotKey` cannot take these over. The only way to override them is a low-level keyboard hook (`WH_KEYBOARD_LL`), which sees every key press in the system.
+
+## Decision
+
+- **The hook exists only while it is needed.** A shortcut has `overrides_system`, which is set only after the user answers yes to an explicit question. `domain::active_overrides` lists the enabled, supported overriding shortcuts. When the list is empty there is no hook; when the last override is deleted or disabled, the hook is removed.
+- **Routing by kind.** `ShortcutService` registers ordinary shortcuts with `HotkeyRegistrar` and hands overriding ones to the `SystemHotkeyInterceptor` port, whose `set_overrides` replaces the whole list. An empty list removes the hook. Recording a hotkey pauses both, so the hook is never active while the UI listens to the keyboard.
+- **The callback only compares.** It turns the key press into a `Hotkey` and looks it up in the list of overrides, in memory. It never stores, logs or sends a key press that does not match. A match is blocked, its key-up and auto-repeat are blocked too, and the shortcut's id goes to another thread over a channel. Everything else is passed on at once. Key presses that programs inject, including Klid's own `Ctrl+V`, are always passed on.
+- **The hook has its own thread** with a message loop, because Windows calls the hook on the thread that installed it. The callback stays short, because Windows silently removes a hook that is too slow.
+- **The Start menu stays closed.** After a blocked combination with Win or Alt, the worker thread sends an unassigned key (`0xE8`), so releasing Win does not open Start and releasing Alt does not open a menu bar. Tools such as AutoHotkey do the same.
+- **Some combinations cannot be overridden.** `Hotkey::is_reserved_by_system` includes Win+L, which Windows handles before any hook. Ctrl+Alt+Del cannot be expressed as a Klid hotkey at all.
+- **The Copilot key is an ordinary override** of Win+Shift+F23. The official Windows setting for the Copilot key requires a signed MSIX app, so it is not used.
+- **The list of known Windows shortcuts lives in `domain::system_shortcuts`** and reaches the UI as the generated `SYSTEM_SHORTCUTS` constant. The UI asks before overriding one of them, and names them from `he.ts`.
+
+## Consequences
+
+- With no overriding shortcut, Klid behaves exactly as before: `RegisterHotKey` only.
+- With one, every key press passes through Klid's process. The settings page shows whether the hook is active and which shortcuts need it.
+- Settings move to version 3, which adds `overridesSystem` to every shortcut. An older Klid opens the file read only and cannot drop the flag.
+- The hook cannot be unit tested. Matching is tested through `active_overrides` and the virtual-key mapping, and the hook itself is covered by the manual checklist.

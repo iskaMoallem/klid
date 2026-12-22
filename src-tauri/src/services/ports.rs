@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::domain::layout::{KeyboardLayout, LanguageId};
-use crate::domain::{Hotkey, Settings, ShortcutId, TaskbarTheme};
+use crate::domain::{Hotkey, Settings, ShortcutId, SystemOverride, TaskbarTheme};
 use crate::error::AppResult;
 
 #[derive(Debug)]
@@ -39,6 +39,10 @@ pub trait Autostart: Send + Sync {
 pub trait HotkeyRegistrar: Send + Sync {
     fn register(&self, hotkey: Hotkey, shortcut_id: ShortcutId) -> AppResult<()>;
     fn unregister(&self, hotkey: Hotkey) -> AppResult<()>;
+}
+
+pub trait SystemHotkeyInterceptor: Send + Sync {
+    fn set_overrides(&self, overrides: Vec<SystemOverride>) -> AppResult<()>;
 }
 
 pub trait TextOutput: Send + Sync {

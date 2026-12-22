@@ -41,6 +41,7 @@ export function useShortcutDraft(shortcut: Shortcut | null, actionType: ActionTy
   const [label, setLabel] = useState(() => initialLabel(shortcut, actionType));
   const [hotkey, setHotkey] = useState<string | null>(shortcut?.hotkey ?? null);
   const [action, setAction] = useState(() => initialAction(shortcut, actionType));
+  const [overridesSystem, setOverridesSystem] = useState(shortcut?.overridesSystem ?? false);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
 
   function toDraft(): ShortcutDraft | null {
@@ -49,7 +50,7 @@ export function useShortcutDraft(shortcut: Shortcut | null, actionType: ActionTy
     if (missing !== null || hotkey === null) {
       return null;
     }
-    return { label: label.trim(), hotkey, action };
+    return { label: label.trim(), hotkey, action, overridesSystem };
   }
 
   return {
@@ -60,6 +61,8 @@ export function useShortcutDraft(shortcut: Shortcut | null, actionType: ActionTy
     setHotkey,
     action,
     setAction,
+    overridesSystem,
+    setOverridesSystem,
     validationMessage,
     toDraft,
   };

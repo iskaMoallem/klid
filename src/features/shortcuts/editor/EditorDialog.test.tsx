@@ -22,6 +22,7 @@ const email: Shortcut = {
   hotkey: "Ctrl+Shift+Digit2",
   action: { type: "pasteText", text: "name@example.com" },
   isEnabled: true,
+  overridesSystem: false,
 };
 
 function renderDialog(dialog: ReactElement) {

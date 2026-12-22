@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use tauri::State;
 
-use crate::domain::{Key, Shortcut, ShortcutId};
+use crate::domain::{Hotkey, Key, Shortcut, ShortcutId};
 use crate::error::AppResult;
 use crate::services::{RegistrationFailure, ShortcutDraft, ShortcutService};
 
@@ -59,6 +59,15 @@ pub fn resume_hotkeys(service: Service<'_>) -> Vec<RegistrationFailure> {
 #[tauri::command]
 pub fn list_registration_failures(service: Service<'_>) -> Vec<RegistrationFailure> {
     service.registration_failures()
+}
+
+#[tauri::command]
+pub fn check_hotkey(
+    service: Service<'_>,
+    hotkey: Hotkey,
+    owner: Option<ShortcutId>,
+) -> AppResult<()> {
+    service.check_hotkey(hotkey, owner)
 }
 
 #[tauri::command]

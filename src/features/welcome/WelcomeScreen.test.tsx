@@ -112,6 +112,7 @@ describe("WelcomeScreen", () => {
       label: "מייל",
       hotkey: "Ctrl+Alt+KeyA",
       action: { type: "pasteText", text: "me@example.com" },
+      overridesSystem: false,
     });
   });
 

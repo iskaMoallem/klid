@@ -32,4 +32,15 @@ pub struct Shortcut {
     pub hotkey: Hotkey,
     pub action: Action,
     pub is_enabled: bool,
+    pub overrides_system: bool,
+}
+
+impl Shortcut {
+    #[must_use]
+    pub fn is_active_override(&self) -> bool {
+        self.is_enabled
+            && self.overrides_system
+            && self.action.is_supported()
+            && !self.hotkey.is_reserved_by_system()
+    }
 }

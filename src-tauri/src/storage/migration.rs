@@ -4,7 +4,7 @@ use crate::domain::Settings;
 
 type Migration = fn(Value) -> Value;
 
-const MIGRATIONS: [Migration; 1] = [version_1_to_2];
+const MIGRATIONS: [Migration; 2] = [version_1_to_2, version_2_to_3];
 
 const FIRST_VERSION: u32 = 1;
 
@@ -53,6 +53,24 @@ fn version_1_to_2(document: Value) -> Value {
     Value::Object(fields)
 }
 
+fn version_2_to_3(document: Value) -> Value {
+    let Value::Object(mut fields) = document else {
+        return document;
+    };
+    if let Some(Value::Array(shortcuts)) = fields.get_mut("shortcuts") {
+        shortcuts
+            .iter_mut()
+            .filter_map(Value::as_object_mut)
+            .for_each(|shortcut| {
+                shortcut
+                    .entry("overridesSystem")
+                    .or_insert(Value::Bool(false));
+            });
+    }
+    fields.insert("version".to_owned(), Value::from(3));
+    Value::Object(fields)
+}
+
 fn version_2_default_preferences() -> Map<String, Value> {
     Map::from_iter([
         ("launchAtStartup".to_owned(), Value::from(true)),
@@ -77,7 +95,7 @@ fn move_field(
 mod tests {
     use serde_json::json;
 
-    use super::{FIRST_VERSION, MIGRATIONS, migrate, version_1_to_2, version_of};
+    use super::{FIRST_VERSION, MIGRATIONS, migrate, version_1_to_2, version_2_to_3, version_of};
     use crate::domain::preferences::Theme;
     use crate::domain::{Preferences, Settings};
 
@@ -142,6 +160,26 @@ mod tests {
         assert_eq!(
             serde_json::Value::Object(super::version_2_default_preferences()),
             serde_json::to_value(Preferences::default()).unwrap()
+        );
+    }
+
+    #[test]
+    fn version_2_shortcuts_do_not_override_windows() {
+        let shortcut = json!({
+            "id": "6b1f7e32-1c0a-4d4e-9d6a-5f0b8f3c2a11",
+            "label": "Email",
+            "hotkey": "Ctrl+Alt+KeyE",
+            "action": { "type": "pasteText", "text": "me@example.com" },
+            "isEnabled": true
+        });
+        let mut migrated_shortcut = shortcut.clone();
+        migrated_shortcut["overridesSystem"] = json!(false);
+
+        let migrated = version_2_to_3(json!({ "version": 2, "shortcuts": [shortcut] }));
+
+        assert_eq!(
+            migrated,
+            json!({ "version": 3, "shortcuts": [migrated_shortcut] })
         );
     }
 

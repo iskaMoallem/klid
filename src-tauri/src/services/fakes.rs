@@ -4,11 +4,11 @@ use std::sync::Mutex;
 
 use crate::domain::layout::test_layouts::{english, hebrew};
 use crate::domain::layout::{KeyboardLayout, LanguageId};
-use crate::domain::{Hotkey, Settings, ShortcutId};
+use crate::domain::{Hotkey, Settings, ShortcutId, SystemOverride};
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{
     Autostart, FolderOpener, HotkeyRegistrar, KeyboardLayouts, LoadedSettings, SettingsStore,
-    TextOutput, TextSelection,
+    SystemHotkeyInterceptor, TextOutput, TextSelection,
 };
 
 pub const FAKE_SETTINGS_FOLDER: &str = "C:\\settings";
@@ -108,6 +108,41 @@ impl HotkeyRegistrar for FakeRegistrar {
 
     fn unregister(&self, hotkey: Hotkey) -> AppResult<()> {
         self.registered.lock().unwrap().remove(&hotkey);
+        Ok(())
+    }
+}
+
+pub struct FakeInterceptor {
+    overrides: Mutex<Vec<SystemOverride>>,
+    is_failing: bool,
+}
+
+impl FakeInterceptor {
+    pub fn new() -> Self {
+        Self {
+            overrides: Mutex::new(Vec::new()),
+            is_failing: false,
+        }
+    }
+
+    pub fn failing() -> Self {
+        Self {
+            is_failing: true,
+            ..Self::new()
+        }
+    }
+
+    pub fn overrides(&self) -> Vec<SystemOverride> {
+        self.overrides.lock().unwrap().clone()
+    }
+}
+
+impl SystemHotkeyInterceptor for FakeInterceptor {
+    fn set_overrides(&self, overrides: Vec<SystemOverride>) -> AppResult<()> {
+        if self.is_failing && !overrides.is_empty() {
+            return Err(AppError::Platform("keyboard hook unavailable".to_owned()));
+        }
+        *self.overrides.lock().unwrap() = overrides;
         Ok(())
     }
 }

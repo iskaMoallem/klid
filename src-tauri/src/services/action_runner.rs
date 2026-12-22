@@ -55,7 +55,7 @@ mod tests {
     use crate::domain::{Action, Settings, ShortcutId};
     use crate::error::AppError;
     use crate::services::fakes::{
-        FakeLayouts, FakeOutput, FakeRegistrar, FakeSelection, FakeStore,
+        FakeInterceptor, FakeLayouts, FakeOutput, FakeRegistrar, FakeSelection, FakeStore,
     };
     use crate::services::shared_settings::SharedSettings;
     use crate::services::shortcut_service::{ShortcutDraft, ShortcutService};
@@ -73,6 +73,7 @@ mod tests {
         let shortcuts = Arc::new(ShortcutService::new(
             Arc::new(settings),
             Arc::new(FakeRegistrar::new()),
+            Arc::new(FakeInterceptor::new()),
         ));
         let output = Arc::new(FakeOutput::new());
         let selection = Arc::new(FakeSelection::with(selected));
@@ -100,6 +101,7 @@ mod tests {
                 label: "Test".to_owned(),
                 hotkey: "Ctrl+Shift+Digit2".parse().unwrap(),
                 action,
+                overrides_system: false,
             })
             .unwrap()
             .id

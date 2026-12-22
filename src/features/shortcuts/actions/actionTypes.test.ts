@@ -20,7 +20,13 @@ describe("emptyAction", () => {
 });
 
 describe("isListedShortcut", () => {
-  const shortcut = { id: "1", label: "a", hotkey: "Ctrl+KeyA", isEnabled: true };
+  const shortcut = {
+    id: "1",
+    label: "a",
+    hotkey: "Ctrl+KeyA",
+    isEnabled: true,
+    overridesSystem: false,
+  };
 
   it("separates paste shortcuts from tools", () => {
     expect(isListedShortcut({ ...shortcut, action: { type: "pasteText", text: "a" } })).toBe(true);

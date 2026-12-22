@@ -6,6 +6,7 @@ mod modifiers;
 pub mod preferences;
 mod settings;
 mod shortcut;
+mod system_shortcut;
 mod taskbar_theme;
 
 pub use action::Action;
@@ -15,4 +16,5 @@ pub use modifiers::{Modifier, Modifiers};
 pub use preferences::Preferences;
 pub use settings::Settings;
 pub use shortcut::{Shortcut, ShortcutId};
+pub use system_shortcut::{SystemOverride, SystemShortcutName, active_overrides, system_shortcuts};
 pub use taskbar_theme::{TaskbarTheme, TrayIconStyle};

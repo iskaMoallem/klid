@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { commands, type ShortcutDraft, type ShortcutId } from "../../bindings";
+import {
+  type AppError,
+  commands,
+  type Shortcut,
+  type ShortcutDraft,
+  type ShortcutId,
+} from "../../bindings";
 
 const SHORTCUTS_QUERY_KEY = ["shortcuts"] as const;
 
@@ -16,6 +22,12 @@ export function useRegistrationFailures() {
     queryKey: [...SHORTCUTS_QUERY_KEY, "failures"],
     queryFn: () => commands.listRegistrationFailures(),
   });
+}
+
+export function useFailureOf(): (shortcut: Shortcut) => AppError | null {
+  const failures = useRegistrationFailures();
+  return (shortcut) =>
+    failures.data?.find((failure) => failure.shortcutId === shortcut.id)?.error ?? null;
 }
 
 function useShortcutMutation<TVariables, TResult>(

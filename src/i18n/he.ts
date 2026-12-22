@@ -4,13 +4,20 @@ export const he = {
   app: {
     name: "Klid",
   },
+  nav: {
+    label: "ניווט ראשי",
+    shortcuts: "קיצורים",
+    tools: "כלים",
+    settings: "הגדרות",
+    about: "אודות",
+  },
+  query: {
+    loading: "טוען…",
+    loadFailed: "לא הצלחנו לטעון את הנתונים.",
+  },
   shortcuts: {
-    title: "קיצורי מקשים",
-    subtitle: "כל קיצור מדביק טקסט קבוע בכל תוכנה.",
     add: "קיצור חדש",
     empty: "עדיין אין קיצורים. אפשר להוסיף את הראשון.",
-    loading: "טוען…",
-    loadFailed: "לא הצלחנו לטעון את הקיצורים.",
     edit: "עריכה",
     remove: "מחיקה",
     confirmRemove: (label: string) => `למחוק את הקיצור "${label}"?`,
@@ -29,7 +36,7 @@ export const he = {
     switchLanguage: "אחרי התיקון, להחליף גם את שפת המקלדת",
   },
   tools: {
-    title: "כלים",
+    note: "פעולות מובנות של Klid. לכל כלי קיצור משלו.",
     notSet: "לא הוגדר צירוף",
     editTitle: (name: string) => `הגדרת ${name}`,
   },

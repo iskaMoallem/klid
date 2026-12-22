@@ -56,6 +56,7 @@ mod tests {
     use crate::services::fakes::{
         FakeLayouts, FakeOutput, FakeRegistrar, FakeSelection, FakeStore,
     };
+    use crate::services::shared_settings::SharedSettings;
     use crate::services::shortcut_service::{ShortcutDraft, ShortcutService};
 
     struct Harness {
@@ -67,10 +68,10 @@ mod tests {
     }
 
     fn harness(selected: Option<&str>) -> Harness {
+        let settings = SharedSettings::new(Arc::new(FakeStore::new()), Settings::default());
         let shortcuts = Arc::new(ShortcutService::new(
-            Arc::new(FakeStore::new()),
+            Arc::new(settings),
             Arc::new(FakeRegistrar::new()),
-            Settings::default(),
         ));
         let output = Arc::new(FakeOutput::new());
         let selection = Arc::new(FakeSelection::with(selected));

@@ -6,8 +6,44 @@ use crate::domain::layout::{KeyboardLayout, LanguageId};
 use crate::domain::{Hotkey, Settings, ShortcutId};
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{
-    HotkeyRegistrar, KeyboardLayouts, LoadedSettings, SettingsStore, TextOutput, TextSelection,
+    Autostart, HotkeyRegistrar, KeyboardLayouts, LoadedSettings, SettingsStore, TextOutput,
+    TextSelection,
 };
+
+pub struct FakeAutostart {
+    is_enabled: Mutex<Option<bool>>,
+    is_failing: bool,
+}
+
+impl FakeAutostart {
+    pub fn new() -> Self {
+        Self {
+            is_enabled: Mutex::new(None),
+            is_failing: false,
+        }
+    }
+
+    pub fn failing() -> Self {
+        Self {
+            is_failing: true,
+            ..Self::new()
+        }
+    }
+
+    pub fn is_enabled(&self) -> Option<bool> {
+        *self.is_enabled.lock().unwrap()
+    }
+}
+
+impl Autostart for FakeAutostart {
+    fn set_enabled(&self, is_enabled: bool) -> AppResult<()> {
+        if self.is_failing {
+            return Err(AppError::Platform("autostart unavailable".to_owned()));
+        }
+        *self.is_enabled.lock().unwrap() = Some(is_enabled);
+        Ok(())
+    }
+}
 
 pub struct FakeRegistrar {
     registered: Mutex<HashMap<Hotkey, ShortcutId>>,
@@ -77,10 +113,7 @@ impl FakeStore {
 
 impl SettingsStore for FakeStore {
     fn load(&self) -> AppResult<LoadedSettings> {
-        Ok(LoadedSettings {
-            settings: self.saved().unwrap_or_default(),
-            corrupt_backup: None,
-        })
+        Ok(LoadedSettings::fresh(self.saved().unwrap_or_default()))
     }
 
     fn save(&self, settings: &Settings) -> AppResult<()> {

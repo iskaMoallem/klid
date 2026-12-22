@@ -3,9 +3,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::domain::{Action, Hotkey, Settings, Shortcut, ShortcutId};
+use crate::domain::{Action, Hotkey, Shortcut, ShortcutId};
 use crate::error::{AppError, AppResult};
-use crate::services::ports::{HotkeyRegistrar, SettingsStore};
+use crate::services::ports::HotkeyRegistrar;
+use crate::services::shared_settings::SharedSettings;
 
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -23,13 +24,12 @@ pub struct RegistrationFailure {
 }
 
 pub struct ShortcutService {
-    store: Arc<dyn SettingsStore>,
+    settings: Arc<SharedSettings>,
     registrar: Arc<dyn HotkeyRegistrar>,
     state: Mutex<State>,
 }
 
 struct State {
-    settings: Settings,
     is_paused: bool,
     failures: Vec<RegistrationFailure>,
 }
@@ -41,16 +41,11 @@ impl State {
 }
 
 impl ShortcutService {
-    pub fn new(
-        store: Arc<dyn SettingsStore>,
-        registrar: Arc<dyn HotkeyRegistrar>,
-        settings: Settings,
-    ) -> Self {
+    pub fn new(settings: Arc<SharedSettings>, registrar: Arc<dyn HotkeyRegistrar>) -> Self {
         Self {
-            store,
+            settings,
             registrar,
             state: Mutex::new(State {
-                settings,
                 is_paused: false,
                 failures: Vec::new(),
             }),
@@ -58,19 +53,18 @@ impl ShortcutService {
     }
 
     pub fn list(&self) -> Vec<Shortcut> {
-        self.lock().settings.shortcuts.clone()
+        self.settings.snapshot().shortcuts
     }
 
     pub fn get(&self, id: ShortcutId) -> AppResult<Shortcut> {
-        let state = self.lock();
-        let index = position_of(&state.settings, id)?;
-        Ok(state.settings.shortcuts[index].clone())
+        let mut shortcuts = self.list();
+        let index = position_of(&shortcuts, id)?;
+        Ok(shortcuts.swap_remove(index))
     }
 
     pub fn register_enabled(&self) {
-        let mut guard = self.lock();
-        let state = &mut *guard;
-        state.failures = self.register_each(enabled_shortcuts(&state.settings));
+        let mut state = self.lock();
+        state.failures = self.register_each(&self.list());
     }
 
     pub fn registration_failures(&self) -> Vec<RegistrationFailure> {
@@ -78,8 +72,9 @@ impl ShortcutService {
     }
 
     pub fn add(&self, draft: ShortcutDraft) -> AppResult<Shortcut> {
-        let mut state = self.lock();
-        ensure_hotkey_is_available(&state.settings, draft.hotkey, None)?;
+        let state = self.lock();
+        let mut shortcuts = self.list();
+        ensure_hotkey_is_available(&shortcuts, draft.hotkey, None)?;
         let shortcut = Shortcut {
             id: ShortcutId::generate(),
             label: draft.label,
@@ -90,9 +85,8 @@ impl ShortcutService {
         let is_paused = state.is_paused;
         self.activate(is_paused, &shortcut)?;
 
-        let mut next = state.settings.clone();
-        next.shortcuts.push(shortcut.clone());
-        self.save_or_undo(&mut state, next, || {
+        shortcuts.push(shortcut.clone());
+        self.save_or_undo(shortcuts, || {
             self.deactivate_quietly(is_paused, &shortcut);
         })?;
         Ok(shortcut)
@@ -100,9 +94,10 @@ impl ShortcutService {
 
     pub fn update(&self, id: ShortcutId, draft: ShortcutDraft) -> AppResult<Shortcut> {
         let mut state = self.lock();
-        let index = position_of(&state.settings, id)?;
-        ensure_hotkey_is_available(&state.settings, draft.hotkey, Some(id))?;
-        let current = state.settings.shortcuts[index].clone();
+        let mut shortcuts = self.list();
+        let index = position_of(&shortcuts, id)?;
+        ensure_hotkey_is_available(&shortcuts, draft.hotkey, Some(id))?;
+        let current = shortcuts[index].clone();
         let updated = Shortcut {
             id,
             label: draft.label,
@@ -116,9 +111,8 @@ impl ShortcutService {
             self.rebind(is_paused, &current, &updated)?;
         }
 
-        let mut next = state.settings.clone();
-        next.shortcuts[index] = updated.clone();
-        self.save_or_undo(&mut state, next, || {
+        shortcuts[index] = updated.clone();
+        self.save_or_undo(shortcuts, || {
             if is_rebinding {
                 let _ = self.rebind(is_paused, &updated, &current);
             }
@@ -131,16 +125,15 @@ impl ShortcutService {
 
     pub fn remove(&self, id: ShortcutId) -> AppResult<()> {
         let mut state = self.lock();
-        let index = position_of(&state.settings, id)?;
-        let removed = state.settings.shortcuts[index].clone();
+        let mut shortcuts = self.list();
+        let index = position_of(&shortcuts, id)?;
+        let removed = shortcuts.remove(index);
         let is_paused = state.is_paused;
         if removed.is_enabled {
             self.deactivate(is_paused, &removed)?;
         }
 
-        let mut next = state.settings.clone();
-        next.shortcuts.remove(index);
-        self.save_or_undo(&mut state, next, || {
+        self.save_or_undo(shortcuts, || {
             if removed.is_enabled {
                 self.activate_quietly(is_paused, &removed);
             }
@@ -151,8 +144,9 @@ impl ShortcutService {
 
     pub fn set_enabled(&self, id: ShortcutId, is_enabled: bool) -> AppResult<Shortcut> {
         let mut state = self.lock();
-        let index = position_of(&state.settings, id)?;
-        let current = state.settings.shortcuts[index].clone();
+        let mut shortcuts = self.list();
+        let index = position_of(&shortcuts, id)?;
+        let current = shortcuts[index].clone();
         if current.is_enabled == is_enabled {
             return Ok(current);
         }
@@ -163,9 +157,8 @@ impl ShortcutService {
         let is_paused = state.is_paused;
         self.apply_enabled_state(is_paused, &toggled)?;
 
-        let mut next = state.settings.clone();
-        next.shortcuts[index] = toggled.clone();
-        self.save_or_undo(&mut state, next, || {
+        shortcuts[index] = toggled.clone();
+        self.save_or_undo(shortcuts, || {
             let _ = self.apply_enabled_state(is_paused, &current);
         })?;
         state.forget_failure(id);
@@ -178,8 +171,7 @@ impl ShortcutService {
             return Ok(());
         }
         state.is_paused = true;
-        enabled_shortcuts(&state.settings)
-            .try_for_each(|shortcut| self.registrar.unregister(shortcut.hotkey))
+        enabled(&self.list()).try_for_each(|shortcut| self.registrar.unregister(shortcut.hotkey))
     }
 
     pub fn resume_all(&self) -> Vec<RegistrationFailure> {
@@ -188,8 +180,7 @@ impl ShortcutService {
             return Vec::new();
         }
         state.is_paused = false;
-        let state = &mut *state;
-        state.failures = self.register_each(enabled_shortcuts(&state.settings));
+        state.failures = self.register_each(&self.list());
         state.failures.clone()
     }
 
@@ -197,25 +188,14 @@ impl ShortcutService {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn save_or_undo(
-        &self,
-        state: &mut State,
-        next: Settings,
-        undo: impl FnOnce(),
-    ) -> AppResult<()> {
-        if let Err(error) = self.store.save(&next) {
-            undo();
-            return Err(error);
-        }
-        state.settings = next;
-        Ok(())
+    fn save_or_undo(&self, shortcuts: Vec<Shortcut>, undo: impl FnOnce()) -> AppResult<()> {
+        self.settings
+            .update(|settings| settings.shortcuts = shortcuts)
+            .inspect_err(|_| undo())
     }
 
-    fn register_each<'a>(
-        &self,
-        shortcuts: impl Iterator<Item = &'a Shortcut>,
-    ) -> Vec<RegistrationFailure> {
-        shortcuts
+    fn register_each(&self, shortcuts: &[Shortcut]) -> Vec<RegistrationFailure> {
+        enabled(shortcuts)
             .filter_map(|shortcut| {
                 self.register(shortcut)
                     .err()
@@ -272,21 +252,20 @@ impl ShortcutService {
     }
 }
 
-fn position_of(settings: &Settings, id: ShortcutId) -> AppResult<usize> {
-    settings
-        .shortcuts
+fn position_of(shortcuts: &[Shortcut], id: ShortcutId) -> AppResult<usize> {
+    shortcuts
         .iter()
         .position(|shortcut| shortcut.id == id)
         .ok_or_else(|| AppError::ShortcutNotFound(id.to_string()))
 }
 
 fn ensure_hotkey_is_available(
-    settings: &Settings,
+    shortcuts: &[Shortcut],
     hotkey: Hotkey,
     owner: Option<ShortcutId>,
 ) -> AppResult<()> {
     ensure_hotkey_is_not_reserved(hotkey)?;
-    ensure_hotkey_is_free(settings, hotkey, owner)
+    ensure_hotkey_is_free(shortcuts, hotkey, owner)
 }
 
 fn ensure_hotkey_is_not_reserved(hotkey: Hotkey) -> AppResult<()> {
@@ -298,12 +277,11 @@ fn ensure_hotkey_is_not_reserved(hotkey: Hotkey) -> AppResult<()> {
 }
 
 fn ensure_hotkey_is_free(
-    settings: &Settings,
+    shortcuts: &[Shortcut],
     hotkey: Hotkey,
     owner: Option<ShortcutId>,
 ) -> AppResult<()> {
-    let is_used = settings
-        .shortcuts
+    let is_used = shortcuts
         .iter()
         .any(|shortcut| shortcut.hotkey == hotkey && Some(shortcut.id) != owner);
     if is_used {
@@ -313,11 +291,8 @@ fn ensure_hotkey_is_free(
     }
 }
 
-fn enabled_shortcuts(settings: &Settings) -> impl Iterator<Item = &Shortcut> {
-    settings
-        .shortcuts
-        .iter()
-        .filter(|shortcut| shortcut.is_enabled)
+fn enabled(shortcuts: &[Shortcut]) -> impl Iterator<Item = &Shortcut> {
+    shortcuts.iter().filter(|shortcut| shortcut.is_enabled)
 }
 
 #[cfg(test)]
@@ -328,6 +303,7 @@ mod tests {
     use crate::domain::{Action, Hotkey, Settings, Shortcut, ShortcutId};
     use crate::error::AppError;
     use crate::services::fakes::{FakeRegistrar, FakeStore};
+    use crate::services::shared_settings::SharedSettings;
 
     fn hotkey(text: &str) -> Hotkey {
         text.parse().unwrap()
@@ -343,8 +319,19 @@ mod tests {
         }
     }
 
+    fn service_with(
+        store: &Arc<FakeStore>,
+        registrar: &Arc<FakeRegistrar>,
+        settings: Settings,
+    ) -> ShortcutService {
+        ShortcutService::new(
+            Arc::new(SharedSettings::new(store.clone(), settings)),
+            registrar.clone(),
+        )
+    }
+
     fn service(store: &Arc<FakeStore>, registrar: &Arc<FakeRegistrar>) -> ShortcutService {
-        ShortcutService::new(store.clone(), registrar.clone(), Settings::default())
+        service_with(store, registrar, Settings::default())
     }
 
     #[test]
@@ -392,7 +379,7 @@ mod tests {
             shortcuts: vec![reserved.clone()],
             ..Settings::default()
         };
-        let service = ShortcutService::new(store.clone(), registrar.clone(), settings);
+        let service = service_with(&store, &registrar, settings);
 
         service.register_enabled();
 
@@ -422,7 +409,7 @@ mod tests {
             shortcuts: vec![reserved.clone()],
             ..Settings::default()
         };
-        let service = ShortcutService::new(store, registrar.clone(), settings);
+        let service = service_with(&store, &registrar, settings);
         service.register_enabled();
 
         service
@@ -574,7 +561,7 @@ mod tests {
             .add(draft("Ctrl+Shift+Digit2"))
             .unwrap();
         let blocked = Arc::new(FakeRegistrar::with_taken(shortcut.hotkey));
-        let restarted = ShortcutService::new(store.clone(), blocked, store.saved().unwrap());
+        let restarted = service_with(&store, &blocked, store.saved().unwrap());
 
         restarted.register_enabled();
 
@@ -592,7 +579,7 @@ mod tests {
             .add(draft("Ctrl+Shift+Digit2"))
             .unwrap();
         let blocked = Arc::new(FakeRegistrar::with_taken(shortcut.hotkey));
-        let restarted = ShortcutService::new(store.clone(), blocked, store.saved().unwrap());
+        let restarted = service_with(&store, &blocked, store.saved().unwrap());
         restarted.register_enabled();
 
         restarted.set_enabled(shortcut.id, false).unwrap();

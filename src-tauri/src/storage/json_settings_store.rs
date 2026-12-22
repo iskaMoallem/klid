@@ -3,9 +3,12 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use serde_json::Value;
+
 use crate::domain::Settings;
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{LoadedSettings, SettingsStore};
+use crate::storage::migration;
 
 const FILE_NAME: &str = "settings.json";
 
@@ -24,6 +27,29 @@ impl JsonSettingsStore {
         self.directory.join(FILE_NAME)
     }
 
+    fn read(&self) -> AppResult<Option<String>> {
+        match fs::read_to_string(self.path()) {
+            Ok(contents) => Ok(Some(contents)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(AppError::storage(&error)),
+        }
+    }
+
+    fn newer_version_on_disk(&self) -> Option<u32> {
+        let contents = fs::read_to_string(self.path()).ok()?;
+        migration::newer_version(&serde_json::from_str(&contents).ok()?)
+    }
+
+    fn recover_from_corrupt_file(&self) -> AppResult<LoadedSettings> {
+        let backup = self
+            .back_up_corrupt_file()
+            .map_err(|error| AppError::storage(&error))?;
+        Ok(LoadedSettings {
+            corrupt_backup: Some(backup),
+            ..LoadedSettings::fresh(Settings::default())
+        })
+    }
+
     fn back_up_corrupt_file(&self) -> io::Result<PathBuf> {
         let backup = self.directory.join(format!(
             "settings.corrupt-{}.json",
@@ -36,33 +62,28 @@ impl JsonSettingsStore {
 
 impl SettingsStore for JsonSettingsStore {
     fn load(&self) -> AppResult<LoadedSettings> {
-        let contents = match fs::read_to_string(self.path()) {
-            Ok(contents) => contents,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(LoadedSettings {
-                    settings: Settings::default(),
-                    corrupt_backup: None,
-                });
-            }
-            Err(error) => return Err(AppError::storage(&error)),
+        let Some(contents) = self.read()? else {
+            return Ok(LoadedSettings::fresh(Settings::default()));
         };
-
-        match serde_json::from_str(&contents) {
-            Ok(settings) => Ok(LoadedSettings {
-                settings,
-                corrupt_backup: None,
-            }),
-            Err(_) => Ok(LoadedSettings {
-                settings: Settings::default(),
-                corrupt_backup: Some(
-                    self.back_up_corrupt_file()
-                        .map_err(|error| AppError::storage(&error))?,
-                ),
-            }),
+        let Ok(document) = serde_json::from_str::<Value>(&contents) else {
+            return self.recover_from_corrupt_file();
+        };
+        if let Some(version) = migration::newer_version(&document) {
+            return Ok(LoadedSettings {
+                newer_version: Some(version),
+                ..LoadedSettings::fresh(serde_json::from_value(document).unwrap_or_default())
+            });
+        }
+        match serde_json::from_value(migration::migrate(document)) {
+            Ok(settings) => Ok(LoadedSettings::fresh(settings)),
+            Err(_) => self.recover_from_corrupt_file(),
         }
     }
 
     fn save(&self, settings: &Settings) -> AppResult<()> {
+        if let Some(version) = self.newer_version_on_disk() {
+            return Err(AppError::NewerSettings(version));
+        }
         let json =
             serde_json::to_vec_pretty(settings).map_err(|error| AppError::storage(&error))?;
         fs::create_dir_all(&self.directory).map_err(|error| AppError::storage(&error))?;
@@ -90,6 +111,7 @@ mod tests {
 
     use super::JsonSettingsStore;
     use crate::domain::{Action, Settings, Shortcut, ShortcutId};
+    use crate::error::AppError;
     use crate::services::ports::SettingsStore;
 
     fn sample_settings() -> Settings {
@@ -103,7 +125,6 @@ mod tests {
                 },
                 is_enabled: true,
             }],
-            has_completed_onboarding: true,
             ..Settings::default()
         }
     }
@@ -158,5 +179,51 @@ mod tests {
         let backup = loaded.corrupt_backup.unwrap();
         assert_eq!(fs::read_to_string(backup).unwrap(), "{ not json");
         assert!(!settings_path.exists());
+    }
+
+    #[test]
+    fn a_version_1_file_is_migrated_on_load() {
+        let directory = tempfile::tempdir().unwrap();
+        fs::write(
+            directory.path().join("settings.json"),
+            r#"{
+                "version": 1,
+                "shortcuts": [{
+                    "id": "fada6093-4e98-4d90-b476-f43ce9e09504",
+                    "label": "מייל",
+                    "hotkey": "Ctrl+Shift+Digit2",
+                    "action": { "type": "pasteText", "text": "me@example.com" },
+                    "isEnabled": true
+                }],
+                "hasCompletedOnboarding": true,
+                "launchAtLogin": false
+            }"#,
+        )
+        .unwrap();
+        let store = JsonSettingsStore::in_directory(directory.path());
+
+        let settings = store.load().unwrap().settings;
+
+        assert_eq!(settings.version, Settings::CURRENT_VERSION);
+        assert_eq!(settings.shortcuts.len(), 1);
+        assert!(settings.preferences.onboarding_completed);
+        assert!(!settings.preferences.launch_at_startup);
+    }
+
+    #[test]
+    fn a_file_from_a_newer_version_is_loaded_but_never_overwritten() {
+        let directory = tempfile::tempdir().unwrap();
+        let settings_path = directory.path().join("settings.json");
+        let newer = r#"{ "version": 99, "shortcuts": [], "futureField": true }"#;
+        fs::write(&settings_path, newer).unwrap();
+        let store = JsonSettingsStore::in_directory(directory.path());
+
+        let loaded = store.load().unwrap();
+        let error = store.save(&sample_settings()).unwrap_err();
+
+        assert_eq!(loaded.newer_version, Some(99));
+        assert!(loaded.corrupt_backup.is_none());
+        assert!(matches!(error, AppError::NewerSettings(99)));
+        assert_eq!(fs::read_to_string(settings_path).unwrap(), newer);
     }
 }

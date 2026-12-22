@@ -20,6 +20,8 @@ pub enum AppError {
     ShortcutNotFound(String),
     #[error("keyboard layouts unavailable: {0}")]
     LayoutsUnavailable(String),
+    #[error("settings belong to a newer version of Klid: version {0}")]
+    NewerSettings(u32),
     #[error("storage failure: {0}")]
     Storage(String),
     #[error("platform failure: {0}")]

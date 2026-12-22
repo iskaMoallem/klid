@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use super::preferences::Preferences;
 use super::shortcut::Shortcut;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -7,12 +8,11 @@ use super::shortcut::Shortcut;
 pub struct Settings {
     pub version: u32,
     pub shortcuts: Vec<Shortcut>,
-    pub has_completed_onboarding: bool,
-    pub launch_at_login: bool,
+    pub preferences: Preferences,
 }
 
 impl Settings {
-    pub const CURRENT_VERSION: u32 = 1;
+    pub const CURRENT_VERSION: u32 = 2;
 }
 
 impl Default for Settings {
@@ -20,8 +20,7 @@ impl Default for Settings {
         Self {
             version: Self::CURRENT_VERSION,
             shortcuts: Vec::new(),
-            has_completed_onboarding: false,
-            launch_at_login: false,
+            preferences: Preferences::default(),
         }
     }
 }

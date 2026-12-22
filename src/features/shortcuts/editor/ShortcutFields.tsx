@@ -2,16 +2,45 @@ import { HotkeyRecorder } from "../../../components/HotkeyRecorder";
 import { TextField } from "../../../components/TextField";
 import { he } from "../../../i18n/he";
 import { ActionForm } from "../actions/ActionForm";
+import { OverrideQuestion } from "./OverrideQuestion";
 import type { ShortcutDraftState } from "./useShortcutDraft";
+import "./ShortcutFields.css";
 
 type ShortcutFieldsProps = {
   draft: ShortcutDraftState;
 };
 
-export function ShortcutFields({ draft }: ShortcutFieldsProps) {
-  const recorder = (
-    <HotkeyRecorder label={he.editor.hotkey} hotkey={draft.hotkey} onChange={draft.setHotkey} />
+function HotkeyField({ draft }: ShortcutFieldsProps) {
+  return (
+    <div className="shortcut-fields__hotkey">
+      <HotkeyRecorder
+        label={he.editor.hotkey}
+        hotkey={draft.hotkey}
+        onChange={draft.recordHotkey}
+      />
+      {draft.pendingOverride !== null && (
+        <OverrideQuestion
+          name={draft.pendingOverride}
+          onConfirm={draft.confirmOverride}
+          onDecline={draft.declineOverride}
+        />
+      )}
+      {draft.overriddenName !== null && (
+        <p className="shortcut-fields__note">
+          {he.overrides.chosen(he.overrides.names[draft.overriddenName])}
+        </p>
+      )}
+      {draft.hotkeyProblem !== null && (
+        <p className="shortcut-fields__problem" role="alert">
+          {draft.hotkeyProblem}
+        </p>
+      )}
+    </div>
   );
+}
+
+export function ShortcutFields({ draft }: ShortcutFieldsProps) {
+  const hotkeyField = <HotkeyField draft={draft} />;
   return (
     <>
       {!draft.isTool && (
@@ -22,9 +51,9 @@ export function ShortcutFields({ draft }: ShortcutFieldsProps) {
           onChange={draft.setLabel}
         />
       )}
-      {draft.isTool && recorder}
+      {draft.isTool && hotkeyField}
       <ActionForm action={draft.action} onChange={draft.setAction} />
-      {!draft.isTool && recorder}
+      {!draft.isTool && hotkeyField}
     </>
   );
 }

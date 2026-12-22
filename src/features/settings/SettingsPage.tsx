@@ -9,6 +9,7 @@ import { Switch } from "../../components/Switch";
 import { usePreferences, useSetPreferences } from "../../hooks/usePreferences";
 import { he } from "../../i18n/he";
 import { errorMessage } from "../../lib/errorMessage";
+import { KeyboardListeningRow } from "./KeyboardListeningRow";
 import { SettingRow } from "./SettingRow";
 import { SettingsSection } from "./SettingsSection";
 import "./SettingsPage.css";
@@ -73,6 +74,9 @@ export function SettingsPage() {
                 onChange={(theme) => change({ theme })}
               />
             </SettingRow>
+          </SettingsSection>
+          <SettingsSection title={he.settings.privacy}>
+            <KeyboardListeningRow />
           </SettingsSection>
           <SettingsSection title={he.settings.data}>
             <SettingRow

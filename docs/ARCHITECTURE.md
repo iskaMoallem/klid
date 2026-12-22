@@ -210,6 +210,7 @@ src/
 │   │   │   ├── EditorDialog.tsx
 │   │   │   ├── ShortcutFields.tsx
 │   │   │   ├── useShortcutDraft.ts
+│   │   │   ├── OverrideQuestion.tsx
 │   │   │   └── DeleteConfirmation.tsx
 │   │   └── actions/
 │   │       ├── actionTypes.ts
@@ -224,7 +225,9 @@ src/
 │   ├── settings/
 │   │   ├── SettingsPage.tsx
 │   │   ├── SettingsSection.tsx
-│   │   └── SettingRow.tsx
+│   │   ├── SettingRow.tsx
+│   │   ├── KeyboardListeningRow.tsx
+│   │   └── listeningShortcuts.ts
 │   ├── about/
 │   │   └── AboutPage.tsx
 │   ├── welcome/
@@ -257,6 +260,7 @@ src/
 ├── lib/
 │   ├── links.ts
 │   ├── formatHotkey.ts
+│   ├── systemShortcuts.ts
 │   ├── readHotkey.ts
 │   └── errorMessage.ts
 ├── i18n/
@@ -324,7 +328,11 @@ Windows → `GlobalHotkeyRegistrar` (or `KeyboardHookInterceptor`, for an overri
 **The clipboard:** pasting and reading the selection both go through `platform::windows::clipboard`. A `ClipboardSnapshot` saves every clipboard format first (text, formatting, images, files) and restores it on `Drop`, so it is restored even when the action fails. See [decision 0005](decisions/0005-restore-every-clipboard-format.md). The selection is read by sending `Ctrl+C` and waiting for `GetClipboardSequenceNumber` to change. No change means nothing was selected.
 
 **Recording a hotkey in the UI:**
-`HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded.
+`HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded. Pausing also removes the keyboard hook.
+
+When a hotkey is recorded, `useShortcutDraft` looks it up in `SYSTEM_SHORTCUTS`. A Windows shortcut gets a question before it can be saved: yes sets `overridesSystem`, no puts the previous hotkey back. Any other hotkey goes to `check_hotkey`, which tries to register it for a moment, so a hotkey taken by another program is reported while recording and not only on save. The Copilot key is shown by name, not as Shift, Win and F23.
+
+**Keyboard listening in settings:** the Privacy section shows whether the hook is active and lists the shortcuts that need it, computed by `listeningShortcuts` from the same shortcuts and registration failures as the list.
 
 ---
 

@@ -33,7 +33,12 @@ export function ShortcutRow({ shortcut, failure, onEdit }: ShortcutRowProps) {
         aria-label={`${he.shortcuts.edit}: ${shortcut.label}`}
         onClick={() => onEdit(shortcut)}
       >
-        <span className="shortcut-row__label">{shortcut.label}</span>
+        <span className="shortcut-row__title">
+          <span className="shortcut-row__label">{shortcut.label}</span>
+          {shortcut.overridesSystem && (
+            <span className="shortcut-row__tag">{he.shortcuts.overridesWindows}</span>
+          )}
+        </span>
         {problem === null ? (
           <span className="shortcut-row__text" dir="auto">
             {describeAction(shortcut.action)}

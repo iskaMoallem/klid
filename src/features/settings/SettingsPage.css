@@ -43,3 +43,29 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-tiny);
 }
+
+.settings-page__status {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.settings-page__status[data-active="true"] {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.settings-page__listening {
+  padding: 0 var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.settings-page__listening summary {
+  color: var(--color-link);
+  cursor: pointer;
+}
+
+.settings-page__listening ul {
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-5);
+}

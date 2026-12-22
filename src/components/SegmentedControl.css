@@ -1,0 +1,41 @@
+.segmented-control {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font-size: var(--font-size-tiny);
+}
+
+.segmented-control__option {
+  position: relative;
+  cursor: pointer;
+}
+
+.segmented-control__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented-control__label {
+  display: block;
+  padding: 5px 10px;
+  color: var(--color-text-secondary);
+  transition: background-color var(--transition);
+}
+
+.segmented-control__input:checked + .segmented-control__label {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.segmented-control__input:focus-visible + .segmented-control__label {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.segmented-control__input:disabled + .segmented-control__label {
+  opacity: 0.5;
+  cursor: default;
+}

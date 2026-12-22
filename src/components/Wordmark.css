@@ -1,0 +1,8 @@
+.wordmark {
+  display: inline-block;
+  flex: none;
+  height: var(--wordmark-height, var(--brand-wordmark-height));
+  aspect-ratio: 4251 / 1592;
+  background-color: currentColor;
+  mask: url("../assets/wordmark.svg") no-repeat center / contain;
+}

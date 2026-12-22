@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::domain::layout::test_layouts::{english, hebrew};
@@ -6,9 +7,34 @@ use crate::domain::layout::{KeyboardLayout, LanguageId};
 use crate::domain::{Hotkey, Settings, ShortcutId};
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{
-    Autostart, HotkeyRegistrar, KeyboardLayouts, LoadedSettings, SettingsStore, TextOutput,
-    TextSelection,
+    Autostart, FolderOpener, HotkeyRegistrar, KeyboardLayouts, LoadedSettings, SettingsStore,
+    TextOutput, TextSelection,
 };
+
+pub const FAKE_SETTINGS_FOLDER: &str = "C:\\settings";
+
+pub struct FakeFolderOpener {
+    opened: Mutex<Vec<PathBuf>>,
+}
+
+impl FakeFolderOpener {
+    pub fn new() -> Self {
+        Self {
+            opened: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub fn opened(&self) -> Vec<PathBuf> {
+        self.opened.lock().unwrap().clone()
+    }
+}
+
+impl FolderOpener for FakeFolderOpener {
+    fn open(&self, folder: &Path) -> AppResult<()> {
+        self.opened.lock().unwrap().push(folder.to_owned());
+        Ok(())
+    }
+}
 
 pub struct FakeAutostart {
     is_enabled: Mutex<Option<bool>>,
@@ -122,6 +148,13 @@ impl SettingsStore for FakeStore {
         }
         *self.saved.lock().unwrap() = Some(settings.clone());
         Ok(())
+    }
+
+    fn folder(&self) -> AppResult<PathBuf> {
+        if self.is_failing {
+            return Err(AppError::Storage("disk full".to_owned()));
+        }
+        Ok(PathBuf::from(FAKE_SETTINGS_FOLDER))
     }
 }
 

@@ -18,6 +18,7 @@ export const commands = {
 	startupReport: (options?: InvokeOptions) => __TAURI_INVOKE<StartupReport_Serialize>("startup_report", undefined, options),
 	getPreferences: (options?: InvokeOptions) => __TAURI_INVOKE<Preferences>("get_preferences", undefined, options),
 	setPreferences: (preferences: Preferences, options?: InvokeOptions) => __TAURI_INVOKE<Preferences>("set_preferences", { preferences }, options),
+	openSettingsFolder: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_settings_folder", undefined, options),
 };
 
 /** Built-in Tauri events */

@@ -14,11 +14,12 @@ use crate::commands;
 use crate::domain::Settings;
 use crate::platform::windows::{
     ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, PluginAutostart,
-    RegistryTaskbarTheme, WindowsKeyboardLayouts,
+    PluginFolderOpener, RegistryTaskbarTheme, WindowsKeyboardLayouts,
 };
 use crate::services::ports::{LoadedSettings, SettingsStore, TaskbarThemeSource};
 use crate::services::{
-    ActionPorts, ActionRunner, PreferencesService, SharedSettings, ShortcutService, StartupReport,
+    ActionPorts, ActionRunner, PreferencesService, SettingsFolder, SharedSettings, ShortcutService,
+    StartupReport,
 };
 use crate::storage::JsonSettingsStore;
 use launch::{AUTOSTART_ARGUMENT, LaunchMode};
@@ -35,6 +36,7 @@ pub fn run() -> tauri::Result<()> {
                 .args([AUTOSTART_ARGUMENT])
                 .build(),
         )
+        .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(handle_hotkey)
@@ -59,6 +61,10 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     let arguments: Vec<String> = std::env::args().collect();
     let launch_mode = LaunchMode::detect(&loaded.settings, &arguments);
     let (settings, report) = split_loaded(loaded);
+    app.manage(SettingsFolder::new(
+        store.clone(),
+        Arc::new(PluginFolderOpener::new(app.clone())),
+    ));
     let settings = Arc::new(SharedSettings::new(store, settings));
 
     let preferences = Arc::new(PreferencesService::new(

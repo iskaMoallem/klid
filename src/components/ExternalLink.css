@@ -1,0 +1,9 @@
+.external-link {
+  color: var(--color-link);
+  font-size: var(--font-size-small);
+}
+
+.external-link:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--color-focus);
+}

@@ -18,12 +18,15 @@ Stage 3 also adds preferences (launch at startup, close notification, theme, onb
 - **Only an unknown action type counts as unsupported.** A known type with missing or wrong fields is still a corrupt file. The list of supported types lives in storage, next to the file format, and a test fails if it does not match `Action`.
 - **Shortcuts and preferences share one owner.** `SharedSettings` holds the loaded `Settings` and saves the whole file. `ShortcutService` and `PreferencesService` both change it through `SharedSettings::update`, so a change to one never overwrites the other with a stale copy.
 
-- **Only an installed build touches launching with Windows.** `launch_at_startup` is the source of truth, and `PluginAutostart` applies it on every start and every change. In a development build (`debug_assertions`) it does nothing, because the plugin registers the path of the running executable, and a development build would otherwise register itself to start with Windows. The preference is still saved, so the settings page behaves the same.
+- **Klid starts with Windows only after the welcome screen.** Registration follows `Preferences::starts_with_windows`, which is `launch_at_startup && onboarding_completed`. The choice is made with the "הפעלה עם Windows" switch on the last step of the welcome screen, and takes effect when "סיום" saves `onboarding_completed`. So a start with `--autostart`, which never shows the welcome screen, cannot happen before the user has seen it.
+
+- **Only an installed build touches launching with Windows.** `PluginAutostart` applies `starts_with_windows` on every start and every change. In a development build (`debug_assertions`) it does nothing, because the plugin registers the path of the running executable, and a development build would otherwise register itself to start with Windows. The preference is still saved, so the settings page behaves the same.
 
 ## Consequences
 
 - Going back to an older Klid no longer loses shortcuts. Unknown ones are visible, inactive, and preserved byte for byte in normalized JSON.
 - Adding an action means also adding its type name to `SUPPORTED_TYPES`.
+- Until the welcome screen is finished, `launch_at_startup` is saved but not registered with Windows.
 - Launching with Windows cannot be tested with `npm run tauri dev`; it needs a build from `npm run tauri build`.
 - Every format change needs a version bump and a migration step, with a test.
 - The UI receives the original JSON of an unsupported action as text. It only shows that the shortcut is not supported, and never edits that text.

@@ -1,4 +1,7 @@
 use tauri::{AppHandle, Manager, Window, WindowEvent};
+use tauri_specta::Event;
+
+use crate::commands::WindowHidden;
 
 const MAIN_WINDOW_LABEL: &str = "main";
 
@@ -13,6 +16,8 @@ pub fn show_main_window(app: &AppHandle) {
 pub fn hide_instead_of_closing(window: &Window, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
-        let _ = window.hide();
+        if window.hide().is_ok() {
+            let _ = WindowHidden.emit(window);
+        }
     }
 }

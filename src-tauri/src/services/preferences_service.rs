@@ -25,21 +25,23 @@ impl PreferencesService {
     }
 
     pub fn sync_autostart(&self) -> AppResult<()> {
-        self.autostart.set_enabled(self.get().launch_at_startup)
+        self.autostart.set_enabled(self.get().starts_with_windows())
     }
 
     pub fn set(&self, preferences: Preferences) -> AppResult<Preferences> {
         let _changing = self.changing.lock().unwrap_or_else(PoisonError::into_inner);
         let current = self.get();
-        let is_autostart_changing = current.launch_at_startup != preferences.launch_at_startup;
+        let is_autostart_changing =
+            current.starts_with_windows() != preferences.starts_with_windows();
         if is_autostart_changing {
-            self.autostart.set_enabled(preferences.launch_at_startup)?;
+            self.autostart
+                .set_enabled(preferences.starts_with_windows())?;
         }
         self.settings
             .update(|settings| settings.preferences = preferences)
             .inspect_err(|_| {
                 if is_autostart_changing {
-                    let _ = self.autostart.set_enabled(current.launch_at_startup);
+                    let _ = self.autostart.set_enabled(current.starts_with_windows());
                 }
             })?;
         Ok(preferences)
@@ -56,23 +58,49 @@ mod tests {
     use crate::services::fakes::{FakeAutostart, FakeStore};
     use crate::services::shared_settings::SharedSettings;
 
-    fn service(store: FakeStore, autostart: &Arc<FakeAutostart>) -> PreferencesService {
-        let settings = SharedSettings::new(Arc::new(store), Settings::default());
-        PreferencesService::new(Arc::new(settings), autostart.clone())
+    fn onboarded() -> Preferences {
+        Preferences {
+            onboarding_completed: true,
+            ..Preferences::default()
+        }
+    }
+
+    fn service(
+        store: FakeStore,
+        autostart: &Arc<FakeAutostart>,
+        preferences: Preferences,
+    ) -> PreferencesService {
+        let settings = Settings {
+            preferences,
+            ..Settings::default()
+        };
+        let shared = SharedSettings::new(Arc::new(store), settings);
+        PreferencesService::new(Arc::new(shared), autostart.clone())
     }
 
     fn without_autostart() -> Preferences {
         Preferences {
             launch_at_startup: false,
-            ..Preferences::default()
+            ..onboarded()
         }
     }
 
     #[test]
-    fn sync_applies_the_saved_choice_to_autostart() {
+    fn sync_registers_nothing_before_onboarding() {
         let autostart = Arc::new(FakeAutostart::new());
 
-        service(FakeStore::new(), &autostart)
+        service(FakeStore::new(), &autostart, Preferences::default())
+            .sync_autostart()
+            .unwrap();
+
+        assert_eq!(autostart.is_enabled(), Some(false));
+    }
+
+    #[test]
+    fn sync_applies_the_saved_choice_after_onboarding() {
+        let autostart = Arc::new(FakeAutostart::new());
+
+        service(FakeStore::new(), &autostart, onboarded())
             .sync_autostart()
             .unwrap();
 
@@ -80,9 +108,33 @@ mod tests {
     }
 
     #[test]
+    fn choosing_launch_at_startup_during_onboarding_registers_nothing() {
+        let autostart = Arc::new(FakeAutostart::new());
+        let before_onboarding = Preferences {
+            launch_at_startup: false,
+            ..Preferences::default()
+        };
+        let preferences = service(FakeStore::new(), &autostart, before_onboarding);
+
+        preferences.set(Preferences::default()).unwrap();
+
+        assert_eq!(autostart.is_enabled(), None);
+    }
+
+    #[test]
+    fn finishing_onboarding_registers_the_chosen_autostart() {
+        let autostart = Arc::new(FakeAutostart::new());
+        let preferences = service(FakeStore::new(), &autostart, Preferences::default());
+
+        preferences.set(onboarded()).unwrap();
+
+        assert_eq!(autostart.is_enabled(), Some(true));
+    }
+
+    #[test]
     fn turning_launch_at_startup_off_disables_autostart_and_saves() {
         let autostart = Arc::new(FakeAutostart::new());
-        let preferences = service(FakeStore::new(), &autostart);
+        let preferences = service(FakeStore::new(), &autostart, onboarded());
 
         preferences.set(without_autostart()).unwrap();
 
@@ -95,10 +147,12 @@ mod tests {
         let autostart = Arc::new(FakeAutostart::new());
         let dark = Preferences {
             theme: Theme::Dark,
-            ..Preferences::default()
+            ..onboarded()
         };
 
-        service(FakeStore::new(), &autostart).set(dark).unwrap();
+        service(FakeStore::new(), &autostart, onboarded())
+            .set(dark)
+            .unwrap();
 
         assert_eq!(autostart.is_enabled(), None);
     }
@@ -106,21 +160,21 @@ mod tests {
     #[test]
     fn a_failed_save_restores_autostart() {
         let autostart = Arc::new(FakeAutostart::new());
-        let preferences = service(FakeStore::failing(), &autostart);
+        let preferences = service(FakeStore::failing(), &autostart, onboarded());
 
         assert!(preferences.set(without_autostart()).is_err());
 
         assert_eq!(autostart.is_enabled(), Some(true));
-        assert_eq!(preferences.get(), Preferences::default());
+        assert_eq!(preferences.get(), onboarded());
     }
 
     #[test]
     fn a_failed_autostart_saves_nothing() {
         let autostart = Arc::new(FakeAutostart::failing());
-        let preferences = service(FakeStore::new(), &autostart);
+        let preferences = service(FakeStore::new(), &autostart, onboarded());
 
         assert!(preferences.set(without_autostart()).is_err());
 
-        assert_eq!(preferences.get(), Preferences::default());
+        assert_eq!(preferences.get(), onboarded());
     }
 }

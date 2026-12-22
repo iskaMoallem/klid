@@ -16,6 +16,9 @@ impl PluginAutostart {
 
 impl Autostart for PluginAutostart {
     fn set_enabled(&self, is_enabled: bool) -> AppResult<()> {
+        if cfg!(debug_assertions) {
+            return Ok(());
+        }
         let launcher = self.app.autolaunch();
         let result = if is_enabled {
             launcher.enable()

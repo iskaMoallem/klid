@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::domain::layout::{KeyboardLayout, LanguageId};
 use crate::domain::{Hotkey, Settings, ShortcutId, TaskbarTheme};
@@ -25,6 +25,11 @@ impl LoadedSettings {
 pub trait SettingsStore: Send + Sync {
     fn load(&self) -> AppResult<LoadedSettings>;
     fn save(&self, settings: &Settings) -> AppResult<()>;
+    fn folder(&self) -> AppResult<PathBuf>;
+}
+
+pub trait FolderOpener: Send + Sync {
+    fn open(&self, folder: &Path) -> AppResult<()>;
 }
 
 pub trait Autostart: Send + Sync {

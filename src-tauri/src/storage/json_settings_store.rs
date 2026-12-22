@@ -82,6 +82,11 @@ impl SettingsStore for JsonSettingsStore {
         }
     }
 
+    fn folder(&self) -> AppResult<PathBuf> {
+        fs::create_dir_all(&self.directory).map_err(|error| AppError::storage(&error))?;
+        Ok(self.directory.clone())
+    }
+
     fn save(&self, settings: &Settings) -> AppResult<()> {
         if let Some(version) = self.newer_version_on_disk() {
             return Err(AppError::NewerSettings(version));
@@ -184,6 +189,16 @@ mod tests {
         let backup = loaded.corrupt_backup.unwrap();
         assert_eq!(fs::read_to_string(backup).unwrap(), "{ not json");
         assert!(!settings_path.exists());
+    }
+
+    #[test]
+    fn the_folder_is_created_when_it_is_asked_for() {
+        let directory = tempfile::tempdir().unwrap();
+        let folder = directory.path().join("com.klid.app");
+        let store = JsonSettingsStore::in_directory(&folder);
+
+        assert_eq!(store.folder().unwrap(), folder);
+        assert!(folder.is_dir());
     }
 
     #[test]

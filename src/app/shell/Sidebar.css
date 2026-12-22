@@ -22,13 +22,6 @@
   height: var(--brand-icon-size);
 }
 
-.sidebar__wordmark {
-  aspect-ratio: 4251 / 1592;
-  height: var(--brand-wordmark-height);
-  background-color: currentColor;
-  mask: url("../../assets/wordmark.svg") no-repeat center / contain;
-}
-
 .sidebar__link {
   display: flex;
   align-items: center;

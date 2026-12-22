@@ -1,0 +1,53 @@
+.about-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: var(--space-6);
+  color: var(--color-text-strong);
+  text-align: center;
+}
+
+.about-page__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.about-page__icon {
+  width: 96px;
+  height: 96px;
+}
+
+.about-page__wordmark {
+  --wordmark-height: 44px;
+}
+
+.about-page__version {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.about-page__description {
+  max-width: 320px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: 1.6;
+}
+
+.about-page__links {
+  display: flex;
+  gap: 18px;
+}
+
+.about-page__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+}

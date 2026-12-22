@@ -1,4 +1,5 @@
 mod preferences;
+mod settings_folder;
 mod shortcuts;
 mod startup;
 
@@ -27,6 +28,7 @@ pub fn builder() -> Builder<Wry> {
             startup::startup_report,
             preferences::get_preferences,
             preferences::set_preferences,
+            settings_folder::open_settings_folder,
         ])
 }
 

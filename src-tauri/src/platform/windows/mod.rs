@@ -18,6 +18,7 @@ mod keyboard;
 )]
 mod keyboard_layouts;
 mod plugin_autostart;
+mod plugin_folder_opener;
 #[expect(
     unsafe_code,
     reason = "reading and watching the taskbar theme in the registry requires Win32 FFI calls"
@@ -29,4 +30,5 @@ pub use clipboard_text_selection::ClipboardTextSelection;
 pub use global_hotkey_registrar::GlobalHotkeyRegistrar;
 pub use keyboard_layouts::WindowsKeyboardLayouts;
 pub use plugin_autostart::PluginAutostart;
+pub use plugin_folder_opener::PluginFolderOpener;
 pub use registry_taskbar_theme::RegistryTaskbarTheme;

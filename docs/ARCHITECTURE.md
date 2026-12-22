@@ -112,6 +112,7 @@ No abbreviations except universal ones (`id`, `ui`).
 | `KeyboardLayouts`    | Provide the layouts to convert between    | `platform::windows::WindowsKeyboardLayouts` |
 | `TaskbarThemeSource` | Read the taskbar theme and report changes | `platform::windows::RegistryTaskbarTheme`   |
 | `Autostart`          | Turn launching with Windows on or off     | `platform::windows::PluginAutostart`        |
+| `FolderOpener`       | Open a folder in File Explorer            | `platform::windows::PluginFolderOpener`     |
 
 The tray icon follows the taskbar: a black key on a light taskbar, a white key on a dark one. See [decision 0006](decisions/0006-icons.md).
 
@@ -150,6 +151,7 @@ src-tauri/src/
 │   ├── shared_settings.rs
 │   ├── shortcut_service.rs
 │   ├── preferences_service.rs
+│   ├── settings_folder.rs
 │   ├── startup_report.rs
 │   └── action_runner.rs
 ├── storage/
@@ -169,11 +171,13 @@ src-tauri/src/
 │       ├── keyboard.rs
 │       ├── keyboard_layouts.rs
 │       ├── plugin_autostart.rs
+│       ├── plugin_folder_opener.rs
 │       └── registry_taskbar_theme.rs
 └── commands/
     ├── mod.rs
     ├── shortcuts.rs
     ├── preferences.rs
+    ├── settings_folder.rs
     └── startup.rs
 
 src/
@@ -212,7 +216,9 @@ src/
 │   │   ├── ToolsPage.tsx
 │   │   └── ToolCard.tsx
 │   ├── settings/
-│   │   └── SettingsPage.tsx
+│   │   ├── SettingsPage.tsx
+│   │   ├── SettingsSection.tsx
+│   │   └── SettingRow.tsx
 │   ├── about/
 │   │   └── AboutPage.tsx
 │   └── startup/
@@ -220,6 +226,9 @@ src/
 │   ├── Page.tsx
 │   ├── Dialog.tsx
 │   ├── HotkeyKeys.tsx
+│   ├── SegmentedControl.tsx
+│   ├── ExternalLink.tsx
+│   ├── Wordmark.tsx
 │   ├── QueryStatus.tsx
 │   ├── HotkeyRecorder.tsx
 │   ├── Button.tsx
@@ -230,6 +239,7 @@ src/
 │   ├── useSupportedKeys.ts
 │   └── useHotkeysPaused.ts
 ├── lib/
+│   ├── links.ts
 │   ├── formatHotkey.ts
 │   ├── readHotkey.ts
 │   └── errorMessage.ts
@@ -245,6 +255,10 @@ src/
 **Pages and navigation:** `app/routes.ts` is the one list of pages. `Sidebar` and the `Routes` in `AppShell` are both built from it, so a new page is one entry. Routing uses `MemoryRouter` from `react-router`, since a desktop window has no address bar.
 
 **Theme:** every colour, space and radius is a variable in `styles/tokens.css`. The light values come from the mockups; the dark values are under `[data-theme="dark"]`. `useAppliedTheme` resolves the `theme` preference with `resolveTheme`, following `prefers-color-scheme` live when it is `System`, and sets `data-theme` on the root element. `main.tsx` applies the system theme before the first render, so the window does not flash.
+
+**Preferences** are saved as soon as they change, with no save button. `useSetPreferences` shows the new value at once and puts the previous one back if saving fails, and the page shows why.
+
+**Opening things outside the window:** the settings folder is opened by the `open_settings_folder` command, which asks `SettingsStore` for its folder, so the UI never builds or sees a path. Links open in the default browser through `tauri-plugin-opener`; the capability in `src-tauri/capabilities/default.json` allows only the project's GitHub addresses.
 
 A component's styles sit beside it in `Name.css`, use only the variables from `tokens.css`, and use logical properties (`inset-inline-start`, `text-align: start`) so the layout follows `dir="rtl"`.
 

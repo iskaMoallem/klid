@@ -1,4 +1,4 @@
-import type { Action, AppError } from "../bindings";
+import type { Action, AppError, Theme } from "../bindings";
 
 type ToolCardText = { badge: string; description: string };
 
@@ -12,6 +12,30 @@ export const he = {
     tools: "כלים",
     settings: "הגדרות",
     about: "אודות",
+  },
+  settings: {
+    general: "כללי",
+    launchAtStartup: "הפעלה עם Windows",
+    launchAtStartupHint: "Klid עולה ברקע כשהמחשב נדלק",
+    notifyOnClose: "הודעה כשסוגרים את החלון",
+    notifyOnCloseHint: "תזכורת ש-Klid ממשיך לפעול במגש",
+    appearance: "מראה",
+    theme: "ערכת צבע",
+    themes: {
+      system: "לפי המערכת",
+      light: "בהיר",
+      dark: "כהה",
+    } satisfies Record<Theme, string>,
+    data: "נתונים",
+    settingsFolder: "תיקיית ההגדרות",
+    settingsFolderHint: "שם נשמרים הקיצורים",
+    open: "פתיחה",
+  },
+  about: {
+    version: (version: string) => `גרסה ${version}`,
+    description: "קיצורי מקלדת להדבקת טקסט, ותיקון טקסט שהוקלד בשפה הלא נכונה.",
+    source: "קוד המקור ב-GitHub",
+    license: "רישיון MIT",
   },
   query: {
     loading: "טוען…",

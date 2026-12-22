@@ -1,0 +1,12 @@
+.app-shell {
+  display: flex;
+  height: 100vh;
+}
+
+.app-shell__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+}

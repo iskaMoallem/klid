@@ -3,8 +3,8 @@ import { Switch } from "../../components/Switch";
 import { he } from "../../i18n/he";
 import { errorMessage } from "../../lib/errorMessage";
 import { formatHotkey } from "../../lib/formatHotkey";
-import { type ToolType, toolTypes } from "./actions/actionTypes";
-import { useSetShortcutEnabled } from "./useShortcuts";
+import { type ToolType, toolTypes } from "../shortcuts/actions/actionTypes";
+import { useSetShortcutEnabled } from "../shortcuts/useShortcuts";
 import "./ToolsPanel.css";
 
 type ToolsPanelProps = {
@@ -57,22 +57,19 @@ function ToolItem({ tool, shortcut, failure, onOpen }: ToolItemProps) {
 
 export function ToolsPanel({ shortcuts, failureOf, onOpen }: ToolsPanelProps) {
   return (
-    <aside className="tools-panel">
-      <h2 className="tools-panel__title">{he.tools.title}</h2>
-      <ul className="tools-panel__list">
-        {toolTypes.map((tool) => {
-          const shortcut = shortcuts.find((candidate) => candidate.action.type === tool) ?? null;
-          return (
-            <ToolItem
-              key={tool}
-              tool={tool}
-              shortcut={shortcut}
-              failure={shortcut === null ? null : failureOf(shortcut)}
-              onOpen={() => onOpen(tool, shortcut)}
-            />
-          );
-        })}
-      </ul>
-    </aside>
+    <ul className="tools-panel">
+      {toolTypes.map((tool) => {
+        const shortcut = shortcuts.find((candidate) => candidate.action.type === tool) ?? null;
+        return (
+          <ToolItem
+            key={tool}
+            tool={tool}
+            shortcut={shortcut}
+            failure={shortcut === null ? null : failureOf(shortcut)}
+            onOpen={() => onOpen(tool, shortcut)}
+          />
+        );
+      })}
+    </ul>
   );
 }

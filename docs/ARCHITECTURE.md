@@ -181,14 +181,23 @@ src/
 ├── bindings.ts
 ├── app/
 │   ├── App.tsx
-│   └── queryClient.ts
+│   ├── queryClient.ts
+│   ├── routes.ts
+│   ├── shell/
+│   │   ├── AppShell.tsx
+│   │   ├── Sidebar.tsx
+│   │   └── navIcons.tsx
+│   └── theme/
+│       ├── resolveTheme.ts
+│       ├── systemTheme.ts
+│       ├── applyTheme.ts
+│       └── useAppliedTheme.ts
 ├── features/
 │   ├── shortcuts/
 │   │   ├── ShortcutsPage.tsx
 │   │   ├── ShortcutList.tsx
 │   │   ├── ShortcutRow.tsx
 │   │   ├── ShortcutEditor.tsx
-│   │   ├── ToolsPanel.tsx
 │   │   ├── useShortcuts.ts
 │   │   └── actions/
 │   │       ├── actionTypes.ts
@@ -196,13 +205,23 @@ src/
 │   │       ├── PasteTextFields.tsx
 │   │       ├── FixLayoutFields.tsx
 │   │       └── describeAction.ts
-│   └── welcome/
+│   ├── tools/
+│   │   ├── ToolsPage.tsx
+│   │   └── ToolsPanel.tsx
+│   ├── settings/
+│   │   └── SettingsPage.tsx
+│   ├── about/
+│   │   └── AboutPage.tsx
+│   └── startup/
 ├── components/
+│   ├── Page.tsx
+│   ├── QueryStatus.tsx
 │   ├── HotkeyRecorder.tsx
 │   ├── Button.tsx
 │   ├── TextField.tsx
 │   └── Switch.tsx
 ├── hooks/
+│   ├── usePreferences.ts
 │   ├── useSupportedKeys.ts
 │   └── useHotkeysPaused.ts
 ├── lib/
@@ -215,6 +234,10 @@ src/
     ├── tokens.css
     └── global.css
 ```
+
+**Pages and navigation:** `app/routes.ts` is the one list of pages. `Sidebar` and the `Routes` in `AppShell` are both built from it, so a new page is one entry. Routing uses `MemoryRouter` from `react-router`, since a desktop window has no address bar.
+
+**Theme:** every colour, space and radius is a variable in `styles/tokens.css`. The light values come from the mockups; the dark values are under `[data-theme="dark"]`. `useAppliedTheme` resolves the `theme` preference with `resolveTheme`, following `prefers-color-scheme` live when it is `System`, and sets `data-theme` on the root element. `main.tsx` applies the system theme before the first render, so the window does not flash.
 
 A component's styles sit beside it in `Name.css`, use only the variables from `tokens.css`, and use logical properties (`inset-inline-start`, `text-align: start`) so the layout follows `dir="rtl"`.
 
@@ -264,7 +287,7 @@ Windows → `GlobalHotkeyRegistrar` → `ShortcutId` → `ActionRunner` on a wor
 
 ## Adding an action
 
-`PasteText` is the only action the user creates many of; they appear in the shortcut list. Every other action is a **tool**: it appears once in `ToolsPanel`, and the user only assigns it a hotkey and its options. The fix-layout action is the worked example. A new action touches exactly these places:
+`PasteText` is the only action the user creates many of; they appear in the shortcut list. Every other action is a **tool**: it appears once on the tools page, in `ToolsPanel`, and the user only assigns it a hotkey and its options. The fix-layout action is the worked example. A new action touches exactly these places:
 
 1. **Domain:** a variant in `domain::action::Action`, with the fields that configure it.
 2. **Storage:** its type name in `SUPPORTED_TYPES` in `storage::unsupported_actions`. A test fails until it is there.

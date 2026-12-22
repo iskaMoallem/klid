@@ -1,0 +1,64 @@
+.sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: var(--sidebar-width);
+  padding: var(--space-4) 10px;
+  border-inline-end: 1px solid var(--color-border);
+  background-color: var(--color-sidebar);
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 14px;
+  color: var(--color-text-strong);
+}
+
+.sidebar__icon {
+  width: var(--brand-icon-size);
+  height: var(--brand-icon-size);
+}
+
+.sidebar__wordmark {
+  aspect-ratio: 4251 / 1592;
+  height: var(--brand-wordmark-height);
+  background-color: currentColor;
+  mask: url("../../assets/wordmark.svg") no-repeat center / contain;
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius);
+  color: var(--color-nav-text);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+  transition: background-color var(--transition);
+}
+
+.sidebar__link:hover {
+  background-color: var(--color-nav-active);
+}
+
+.sidebar__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.sidebar__link[aria-current="page"] {
+  background-color: var(--color-nav-active);
+  box-shadow: var(--shadow-nav-active);
+  color: var(--color-nav-active-text);
+  font-weight: 600;
+}
+
+.nav-icon {
+  flex: none;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+}

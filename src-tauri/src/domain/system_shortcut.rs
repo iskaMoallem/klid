@@ -23,7 +23,6 @@ pub enum SystemShortcutName {
     MinimizeAll,
     GameBar,
     ScreenSnip,
-    CopilotKey,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -32,7 +31,7 @@ pub struct SystemShortcut {
     pub name: SystemShortcutName,
 }
 
-const KNOWN: [(&str, SystemShortcutName); 17] = [
+const KNOWN: [(&str, SystemShortcutName); 16] = [
     ("Win+KeyV", SystemShortcutName::ClipboardHistory),
     ("Win+KeyE", SystemShortcutName::FileExplorer),
     ("Win+KeyD", SystemShortcutName::ShowDesktop),
@@ -49,7 +48,6 @@ const KNOWN: [(&str, SystemShortcutName); 17] = [
     ("Win+KeyM", SystemShortcutName::MinimizeAll),
     ("Win+KeyG", SystemShortcutName::GameBar),
     ("Shift+Win+KeyS", SystemShortcutName::ScreenSnip),
-    ("Shift+Win+F23", SystemShortcutName::CopilotKey),
 ];
 
 #[must_use]
@@ -105,7 +103,7 @@ mod tests {
         Interception, InterceptionTarget, KNOWN, active_overrides, recording_interceptions,
         system_shortcuts,
     };
-    use crate::domain::{Action, Hotkey, Shortcut, ShortcutId};
+    use crate::domain::{Action, Shortcut, ShortcutId};
 
     fn shortcut(hotkey: &str, overrides_system: bool, is_enabled: bool) -> Shortcut {
         Shortcut {
@@ -131,16 +129,6 @@ mod tests {
             system_shortcuts()
                 .iter()
                 .all(|known| !known.hotkey.is_reserved_by_system())
-        );
-    }
-
-    #[test]
-    fn the_copilot_key_is_win_shift_f23() {
-        let copilot: Hotkey = "Win+Shift+F23".parse().unwrap();
-        assert!(
-            system_shortcuts()
-                .iter()
-                .any(|known| known.hotkey == copilot)
         );
     }
 

@@ -7,8 +7,8 @@ describe("systemShortcutName", () => {
     expect(systemShortcutName("Win+KeyV")).toBe("clipboardHistory");
   });
 
-  it("recognises the Copilot key as recorded", () => {
-    expect(systemShortcutName("Shift+Win+F23")).toBe("copilotKey");
+  it("recognises a shortcut with Shift as recorded", () => {
+    expect(systemShortcutName("Shift+Win+KeyS")).toBe("screenSnip");
   });
 
   it("is empty for any other hotkey", () => {

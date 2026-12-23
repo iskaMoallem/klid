@@ -80,7 +80,6 @@ export const he = {
       minimizeAll: "מזעור כל החלונות",
       gameBar: "Game Bar",
       screenSnip: "צילום מסך",
-      copilotKey: "מקש Copilot",
     } satisfies Record<SystemShortcutName, string>,
   },
   actions: {

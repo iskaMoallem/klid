@@ -331,7 +331,7 @@ Windows → `GlobalHotkeyRegistrar` (or `KeyboardHookInterceptor`, for an overri
 **Recording a hotkey in the UI:**
 `HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded. While paused, the keyboard hook catches only the known Windows shortcuts, which Windows would otherwise act on first, and sends each one to the recorder as the `SystemShortcutRecorded` event (`useRecordedSystemShortcut`). See [decision 0008](decisions/0008-keyboard-hook-only-for-overrides.md).
 
-When a hotkey is recorded, `useShortcutDraft` looks it up in `SYSTEM_SHORTCUTS`. A Windows shortcut gets a question before it can be saved: yes sets `overridesSystem`, no puts the previous hotkey back. Any other hotkey goes to `check_hotkey`, which tries to register it for a moment, so a hotkey taken by another program is reported while recording and not only on save. The Copilot key is shown by name, not as Shift, Win and F23.
+When a hotkey is recorded, `useShortcutDraft` looks it up in `SYSTEM_SHORTCUTS`. A Windows shortcut gets a question before it can be saved: yes sets `overridesSystem`, no puts the previous hotkey back. Any other hotkey goes to `check_hotkey`, which tries to register it for a moment, so a hotkey taken by another program is reported while recording and not only on save.
 
 **Keyboard listening in settings:** the Privacy section shows whether the hook is active and lists the shortcuts that need it, computed by `listeningShortcuts` from the same shortcuts and registration failures as the list.
 

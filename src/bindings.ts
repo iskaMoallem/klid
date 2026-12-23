@@ -65,7 +65,7 @@ export const tauriEvents = {
 };
 
 /* Constants */
-export const SYSTEM_SHORTCUTS = [{"hotkey":"Win+KeyV","name":"clipboardHistory"},{"hotkey":"Win+KeyE","name":"fileExplorer"},{"hotkey":"Win+KeyD","name":"showDesktop"},{"hotkey":"Win+KeyR","name":"run"},{"hotkey":"Win+KeyI","name":"settings"},{"hotkey":"Win+KeyS","name":"search"},{"hotkey":"Win+KeyX","name":"quickLinks"},{"hotkey":"Win+KeyA","name":"quickSettings"},{"hotkey":"Win+KeyN","name":"notificationCenter"},{"hotkey":"Win+KeyW","name":"widgets"},{"hotkey":"Win+KeyH","name":"voiceTyping"},{"hotkey":"Win+KeyK","name":"cast"},{"hotkey":"Win+KeyP","name":"project"},{"hotkey":"Win+KeyM","name":"minimizeAll"},{"hotkey":"Win+KeyG","name":"gameBar"},{"hotkey":"Shift+Win+KeyS","name":"screenSnip"},{"hotkey":"Shift+Win+F23","name":"copilotKey"}] as const;
+export const SYSTEM_SHORTCUTS = [{"hotkey":"Win+KeyV","name":"clipboardHistory"},{"hotkey":"Win+KeyE","name":"fileExplorer"},{"hotkey":"Win+KeyD","name":"showDesktop"},{"hotkey":"Win+KeyR","name":"run"},{"hotkey":"Win+KeyI","name":"settings"},{"hotkey":"Win+KeyS","name":"search"},{"hotkey":"Win+KeyX","name":"quickLinks"},{"hotkey":"Win+KeyA","name":"quickSettings"},{"hotkey":"Win+KeyN","name":"notificationCenter"},{"hotkey":"Win+KeyW","name":"widgets"},{"hotkey":"Win+KeyH","name":"voiceTyping"},{"hotkey":"Win+KeyK","name":"cast"},{"hotkey":"Win+KeyP","name":"project"},{"hotkey":"Win+KeyM","name":"minimizeAll"},{"hotkey":"Win+KeyG","name":"gameBar"},{"hotkey":"Shift+Win+KeyS","name":"screenSnip"}] as const;
 
 /* Types */
 export type Action = { type: "pasteText"; text: string } | { type: "fixLayout"; switchLanguage: boolean } | { type: "unsupported"; original: string };
@@ -122,7 +122,7 @@ export type StartupReport_Serialize = {
 	showsWelcome: boolean,
 };
 
-export type SystemShortcutName = "clipboardHistory" | "fileExplorer" | "showDesktop" | "run" | "settings" | "search" | "quickLinks" | "quickSettings" | "notificationCenter" | "widgets" | "voiceTyping" | "cast" | "project" | "minimizeAll" | "gameBar" | "screenSnip" | "copilotKey";
+export type SystemShortcutName = "clipboardHistory" | "fileExplorer" | "showDesktop" | "run" | "settings" | "search" | "quickLinks" | "quickSettings" | "notificationCenter" | "widgets" | "voiceTyping" | "cast" | "project" | "minimizeAll" | "gameBar" | "screenSnip";
 
 export type SystemShortcutRecorded = {
 	hotkey: Hotkey,

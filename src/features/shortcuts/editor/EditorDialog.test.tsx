@@ -80,7 +80,7 @@ function overrideQuestion(name: keyof typeof he.overrides.names) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  commands.listKeys.mockResolvedValue(["KeyT", "KeyV", "F23"]);
+  commands.listKeys.mockResolvedValue(["KeyT", "KeyV"]);
   commands.pauseHotkeys.mockResolvedValue(null);
   commands.resumeHotkeys.mockResolvedValue([]);
   commands.checkHotkey.mockResolvedValue(null);
@@ -187,24 +187,15 @@ describe("EditorDialog", () => {
     expect(commands.checkHotkey).toHaveBeenCalledWith("Ctrl+Alt+KeyT", null);
   });
 
-  it("shows the Copilot key by name", async () => {
-    renderDialog(<EditorDialog shortcut={null} actionType="pasteText" onClose={vi.fn()} />);
-
-    await record("F23", { shiftKey: true, metaKey: true });
-
-    expect(screen.getAllByText(he.overrides.names.copilotKey).length).toBeGreaterThan(0);
-    expect(overrideQuestion("copilotKey")).toBeTruthy();
-  });
-
   it("records a Windows shortcut that Windows would otherwise catch first", async () => {
     renderDialog(<EditorDialog shortcut={null} actionType="pasteText" onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: new RegExp(he.recorder.record) }));
     await waitFor(() => expect(recordedListeners.size).toBe(1));
-    act(() => recordThroughWindows("Shift+Win+F23"));
+    act(() => recordThroughWindows("Win+KeyE"));
 
-    expect(screen.getAllByText(he.overrides.names.copilotKey).length).toBeGreaterThan(0);
-    expect(overrideQuestion("copilotKey")).toBeTruthy();
+    expect(screen.getByText("E")).toBeTruthy();
+    expect(overrideQuestion("fileExplorer")).toBeTruthy();
     await waitFor(() => expect(recordedListeners.size).toBe(0));
   });
 

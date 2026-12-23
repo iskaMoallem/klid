@@ -3,7 +3,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::domain::{Action, Hotkey, Shortcut, ShortcutId, active_overrides};
+use crate::domain::{
+    Action, Hotkey, InterceptionTarget, Shortcut, ShortcutId, active_overrides,
+    recording_interceptions,
+};
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{HotkeyRegistrar, SystemHotkeyInterceptor};
 use crate::services::shared_settings::SharedSettings;
@@ -188,7 +191,9 @@ impl ShortcutService {
         }
         state.is_paused = true;
         let released = enabled(&self.list()).try_for_each(|shortcut| self.release(shortcut));
-        let intercepted = self.interceptor.set_overrides(Vec::new());
+        let intercepted = self
+            .interceptor
+            .set_interceptions(recording_interceptions());
         released.and(intercepted)
     }
 
@@ -238,16 +243,21 @@ impl ShortcutService {
     }
 
     fn sync_overrides(&self, state: &mut State) {
-        let overrides = if state.is_paused {
-            Vec::new()
-        } else {
-            active_overrides(&self.list())
-        };
-        let ids: Vec<ShortcutId> = overrides.iter().map(|item| item.shortcut_id).collect();
+        if state.is_paused {
+            return;
+        }
+        let overrides = active_overrides(&self.list());
+        let ids: Vec<ShortcutId> = overrides
+            .iter()
+            .filter_map(|item| match item.target {
+                InterceptionTarget::Shortcut(shortcut_id) => Some(shortcut_id),
+                InterceptionTarget::Recorder => None,
+            })
+            .collect();
         state
             .failures
             .retain(|failure| !ids.contains(&failure.shortcut_id));
-        if let Err(error) = self.interceptor.set_overrides(overrides) {
+        if let Err(error) = self.interceptor.set_interceptions(overrides) {
             state
                 .failures
                 .extend(ids.into_iter().map(|shortcut_id| RegistrationFailure {
@@ -371,7 +381,9 @@ mod tests {
     use std::sync::Arc;
 
     use super::{ShortcutDraft, ShortcutService};
-    use crate::domain::{Action, Hotkey, Settings, Shortcut, ShortcutId};
+    use crate::domain::{
+        Action, Hotkey, InterceptionTarget, Settings, Shortcut, ShortcutId, recording_interceptions,
+    };
     use crate::error::AppError;
     use crate::services::fakes::{FakeInterceptor, FakeRegistrar, FakeStore};
     use crate::services::shared_settings::SharedSettings;
@@ -391,7 +403,7 @@ mod tests {
         }
     }
 
-    fn overridingdraft(text: &str) -> ShortcutDraft {
+    fn overriding_draft(text: &str) -> ShortcutDraft {
         ShortcutDraft {
             overrides_system: true,
             ..draft(text)
@@ -736,12 +748,16 @@ mod tests {
         assert_eq!(registrar.registered().len(), 1);
     }
 
-    fn intercepted(interceptor: &FakeInterceptor) -> Vec<(Hotkey, ShortcutId)> {
+    fn intercepted(interceptor: &FakeInterceptor) -> Vec<(Hotkey, InterceptionTarget)> {
         interceptor
-            .overrides()
+            .interceptions()
             .into_iter()
-            .map(|item| (item.hotkey, item.shortcut_id))
+            .map(|item| (item.hotkey, item.target))
             .collect()
+    }
+
+    fn for_shortcut(shortcut: &Shortcut) -> (Hotkey, InterceptionTarget) {
+        (shortcut.hotkey, InterceptionTarget::Shortcut(shortcut.id))
     }
 
     #[test]
@@ -754,7 +770,7 @@ mod tests {
         service.add(draft("Ctrl+Alt+KeyE")).unwrap();
 
         assert_eq!(registrar.registered().len(), 1);
-        assert_eq!(interceptor.overrides(), []);
+        assert_eq!(interceptor.interceptions(), []);
     }
 
     #[test]
@@ -764,10 +780,10 @@ mod tests {
         let interceptor = Arc::new(FakeInterceptor::new());
         let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
 
-        let shortcut = service.add(overridingdraft("Win+KeyV")).unwrap();
+        let shortcut = service.add(overriding_draft("Win+KeyV")).unwrap();
 
         assert!(registrar.registered().is_empty());
-        assert_eq!(intercepted(&interceptor), [(shortcut.hotkey, shortcut.id)]);
+        assert_eq!(intercepted(&interceptor), [for_shortcut(&shortcut)]);
         assert!(store.saved().unwrap().shortcuts[0].overrides_system);
     }
 
@@ -778,50 +794,50 @@ mod tests {
         let interceptor = Arc::new(FakeInterceptor::new());
         let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
 
-        let error = service.add(overridingdraft("Win+KeyL")).unwrap_err();
+        let error = service.add(overriding_draft("Win+KeyL")).unwrap_err();
 
         assert!(matches!(error, AppError::ReservedHotkey(_)));
-        assert_eq!(interceptor.overrides(), []);
+        assert_eq!(interceptor.interceptions(), []);
         assert_eq!(store.saved(), None);
     }
 
     #[test]
-    fn removing_the_last_overridingremoves_the_hook() {
+    fn removing_the_last_override_removes_the_hook() {
         let store = Arc::new(FakeStore::new());
         let registrar = Arc::new(FakeRegistrar::new());
         let interceptor = Arc::new(FakeInterceptor::new());
         let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
-        let shortcut = service.add(overridingdraft("Win+KeyV")).unwrap();
+        let shortcut = service.add(overriding_draft("Win+KeyV")).unwrap();
 
         service.remove(shortcut.id).unwrap();
 
-        assert_eq!(interceptor.overrides(), []);
+        assert_eq!(interceptor.interceptions(), []);
     }
 
     #[test]
-    fn disabling_an_overridingremoves_it_from_the_hook() {
+    fn disabling_an_override_removes_it_from_the_hook() {
         let store = Arc::new(FakeStore::new());
         let registrar = Arc::new(FakeRegistrar::new());
         let interceptor = Arc::new(FakeInterceptor::new());
         let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
-        let shortcut = service.add(overridingdraft("Win+KeyV")).unwrap();
+        let shortcut = service.add(overriding_draft("Win+KeyV")).unwrap();
 
         service.set_enabled(shortcut.id, false).unwrap();
 
-        assert_eq!(interceptor.overrides(), []);
+        assert_eq!(interceptor.interceptions(), []);
     }
 
     #[test]
-    fn turning_an_overridinginto_a_normal_shortcut_moves_it_to_the_registrar() {
+    fn turning_an_override_into_a_normal_shortcut_moves_it_to_the_registrar() {
         let store = Arc::new(FakeStore::new());
         let registrar = Arc::new(FakeRegistrar::new());
         let interceptor = Arc::new(FakeInterceptor::new());
         let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
-        let shortcut = service.add(overridingdraft("Ctrl+Alt+KeyE")).unwrap();
+        let shortcut = service.add(overriding_draft("Ctrl+Alt+KeyE")).unwrap();
 
         service.update(shortcut.id, draft("Ctrl+Alt+KeyE")).unwrap();
 
-        assert_eq!(interceptor.overrides(), []);
+        assert_eq!(interceptor.interceptions(), []);
         assert_eq!(
             registrar.registered().get(&hotkey("Ctrl+Alt+KeyE")),
             Some(&shortcut.id)
@@ -829,18 +845,33 @@ mod tests {
     }
 
     #[test]
-    fn pausing_removes_the_hook_and_resuming_restores_it() {
+    fn pausing_hands_the_windows_shortcuts_to_the_recorder_and_resuming_restores_overrides() {
         let store = Arc::new(FakeStore::new());
         let registrar = Arc::new(FakeRegistrar::new());
         let interceptor = Arc::new(FakeInterceptor::new());
         let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
-        let shortcut = service.add(overridingdraft("Win+KeyV")).unwrap();
+        let shortcut = service.add(overriding_draft("Win+KeyV")).unwrap();
 
         service.pause_all().unwrap();
-        assert_eq!(interceptor.overrides(), []);
+        assert_eq!(interceptor.interceptions(), recording_interceptions());
 
         service.resume_all();
-        assert_eq!(intercepted(&interceptor), [(shortcut.hotkey, shortcut.id)]);
+        assert_eq!(intercepted(&interceptor), [for_shortcut(&shortcut)]);
+    }
+
+    #[test]
+    fn saving_an_override_while_recording_keeps_the_recorder_interceptions() {
+        let store = Arc::new(FakeStore::new());
+        let registrar = Arc::new(FakeRegistrar::new());
+        let interceptor = Arc::new(FakeInterceptor::new());
+        let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
+        service.pause_all().unwrap();
+
+        let shortcut = service.add(overriding_draft("Win+KeyV")).unwrap();
+        assert_eq!(interceptor.interceptions(), recording_interceptions());
+
+        service.resume_all();
+        assert_eq!(intercepted(&interceptor), [for_shortcut(&shortcut)]);
     }
 
     #[test]
@@ -850,7 +881,7 @@ mod tests {
         let interceptor = Arc::new(FakeInterceptor::failing());
         let service = service_intercepting(&store, &registrar, &interceptor, Settings::default());
 
-        let shortcut = service.add(overridingdraft("Win+KeyV")).unwrap();
+        let shortcut = service.add(overriding_draft("Win+KeyV")).unwrap();
 
         let failures = service.registration_failures();
         assert_eq!(failures.len(), 1);

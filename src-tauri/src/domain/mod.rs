@@ -16,5 +16,8 @@ pub use modifiers::{Modifier, Modifiers};
 pub use preferences::Preferences;
 pub use settings::Settings;
 pub use shortcut::{Shortcut, ShortcutId};
-pub use system_shortcut::{SystemOverride, SystemShortcutName, active_overrides, system_shortcuts};
+pub use system_shortcut::{
+    Interception, InterceptionTarget, SystemShortcutName, active_overrides,
+    recording_interceptions, system_shortcuts,
+};
 pub use taskbar_theme::{TaskbarTheme, TrayIconStyle};

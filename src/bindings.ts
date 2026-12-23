@@ -24,6 +24,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	systemShortcutRecorded: makeEvent<SystemShortcutRecorded, SystemShortcutRecorded>("system-shortcut-recorded"),
 	windowHidden: makeEvent<WindowHidden, WindowHidden>("window-hidden"),
 };
 
@@ -122,6 +123,10 @@ export type StartupReport_Serialize = {
 };
 
 export type SystemShortcutName = "clipboardHistory" | "fileExplorer" | "showDesktop" | "run" | "settings" | "search" | "quickLinks" | "quickSettings" | "notificationCenter" | "widgets" | "voiceTyping" | "cast" | "project" | "minimizeAll" | "gameBar" | "screenSnip" | "copilotKey";
+
+export type SystemShortcutRecorded = {
+	hotkey: Hotkey,
+};
 
 export type Theme = "system" | "light" | "dark";
 

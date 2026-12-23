@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use crate::domain::layout::test_layouts::{english, hebrew};
 use crate::domain::layout::{KeyboardLayout, LanguageId};
-use crate::domain::{Hotkey, Settings, ShortcutId, SystemOverride};
+use crate::domain::{Hotkey, Interception, Settings, ShortcutId};
 use crate::error::{AppError, AppResult};
 use crate::services::ports::{
     Autostart, FolderOpener, HotkeyRegistrar, KeyboardLayouts, LoadedSettings, SettingsStore,
@@ -113,14 +113,14 @@ impl HotkeyRegistrar for FakeRegistrar {
 }
 
 pub struct FakeInterceptor {
-    overrides: Mutex<Vec<SystemOverride>>,
+    interceptions: Mutex<Vec<Interception>>,
     is_failing: bool,
 }
 
 impl FakeInterceptor {
     pub fn new() -> Self {
         Self {
-            overrides: Mutex::new(Vec::new()),
+            interceptions: Mutex::new(Vec::new()),
             is_failing: false,
         }
     }
@@ -132,17 +132,17 @@ impl FakeInterceptor {
         }
     }
 
-    pub fn overrides(&self) -> Vec<SystemOverride> {
-        self.overrides.lock().unwrap().clone()
+    pub fn interceptions(&self) -> Vec<Interception> {
+        self.interceptions.lock().unwrap().clone()
     }
 }
 
 impl SystemHotkeyInterceptor for FakeInterceptor {
-    fn set_overrides(&self, overrides: Vec<SystemOverride>) -> AppResult<()> {
-        if self.is_failing && !overrides.is_empty() {
+    fn set_interceptions(&self, interceptions: Vec<Interception>) -> AppResult<()> {
+        if self.is_failing && !interceptions.is_empty() {
             return Err(AppError::Platform("keyboard hook unavailable".to_owned()));
         }
-        *self.overrides.lock().unwrap() = overrides;
+        *self.interceptions.lock().unwrap() = interceptions;
         Ok(())
     }
 }

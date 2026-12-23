@@ -9,9 +9,10 @@ use std::thread;
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{Shortcut as PluginShortcut, ShortcutEvent, ShortcutState};
+use tauri_specta::Event;
 
-use crate::commands;
-use crate::domain::{Settings, ShortcutId};
+use crate::commands::{self, SystemShortcutRecorded};
+use crate::domain::{Interception, InterceptionTarget, Settings, ShortcutId};
 use crate::platform::windows::{
     ClipboardTextOutput, ClipboardTextSelection, GlobalHotkeyRegistrar, KeyboardHookInterceptor,
     PluginAutostart, PluginFolderOpener, RegistryTaskbarTheme, WindowsKeyboardLayouts,
@@ -79,8 +80,8 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
 
     let registrar = Arc::new(GlobalHotkeyRegistrar::new(app.clone()));
     let hook_app = app.clone();
-    let interceptor = Arc::new(KeyboardHookInterceptor::new(move |shortcut_id| {
-        run_shortcut(&hook_app, shortcut_id);
+    let interceptor = Arc::new(KeyboardHookInterceptor::new(move |interception| {
+        handle_interception(&hook_app, interception);
     }));
     let shortcuts = Arc::new(ShortcutService::new(
         settings,
@@ -135,6 +136,20 @@ fn handle_hotkey(app: &AppHandle, pressed: &PluginShortcut, event: ShortcutEvent
     };
     if let Some(shortcut_id) = state.registrar.shortcut_id_for(pressed) {
         run_shortcut(app, shortcut_id);
+    }
+}
+
+fn handle_interception(app: &AppHandle, interception: Interception) {
+    match interception.target {
+        InterceptionTarget::Shortcut(shortcut_id) => run_shortcut(app, shortcut_id),
+        InterceptionTarget::Recorder => {
+            let recorded = SystemShortcutRecorded {
+                hotkey: interception.hotkey,
+            };
+            if let Err(error) = recorded.emit(app) {
+                eprintln!("recorded hotkey cannot reach the window: {error}");
+            }
+        }
     }
 }
 

@@ -103,17 +103,17 @@ No abbreviations except universal ones (`id`, `ui`).
 
 `services::ports` defines the traits that services depend on. `platform` and `storage` implement them. Tests implement them with in-memory fakes.
 
-| Port                      | Responsibility                                         | Implementation                               |
-| ------------------------- | ------------------------------------------------------ | -------------------------------------------- |
-| `SettingsStore`           | Load and save `Settings`                               | `storage::JsonSettingsStore`                 |
-| `HotkeyRegistrar`         | Register and unregister global hotkeys                 | `platform::windows::GlobalHotkeyRegistrar`   |
-| `SystemHotkeyInterceptor` | Take over Windows shortcuts the user chose to override | `platform::windows::KeyboardHookInterceptor` |
-| `TextOutput`              | Deliver text to the focused application                | `platform::windows::ClipboardTextOutput`     |
-| `TextSelection`           | Read and replace the selected text                     | `platform::windows::ClipboardTextSelection`  |
-| `KeyboardLayouts`         | Provide the layouts to convert between                 | `platform::windows::WindowsKeyboardLayouts`  |
-| `TaskbarThemeSource`      | Read the taskbar theme and report changes              | `platform::windows::RegistryTaskbarTheme`    |
-| `Autostart`               | Turn launching with Windows on or off                  | `platform::windows::PluginAutostart`         |
-| `FolderOpener`            | Open a folder in File Explorer                         | `platform::windows::PluginFolderOpener`      |
+| Port                      | Responsibility                                                          | Implementation                               |
+| ------------------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| `SettingsStore`           | Load and save `Settings`                                                | `storage::JsonSettingsStore`                 |
+| `HotkeyRegistrar`         | Register and unregister global hotkeys                                  | `platform::windows::GlobalHotkeyRegistrar`   |
+| `SystemHotkeyInterceptor` | Take over Windows shortcuts the user chose to override, or is recording | `platform::windows::KeyboardHookInterceptor` |
+| `TextOutput`              | Deliver text to the focused application                                 | `platform::windows::ClipboardTextOutput`     |
+| `TextSelection`           | Read and replace the selected text                                      | `platform::windows::ClipboardTextSelection`  |
+| `KeyboardLayouts`         | Provide the layouts to convert between                                  | `platform::windows::WindowsKeyboardLayouts`  |
+| `TaskbarThemeSource`      | Read the taskbar theme and report changes                               | `platform::windows::RegistryTaskbarTheme`    |
+| `Autostart`               | Turn launching with Windows on or off                                   | `platform::windows::PluginAutostart`         |
+| `FolderOpener`            | Open a folder in File Explorer                                          | `platform::windows::PluginFolderOpener`      |
 
 The tray icon follows the taskbar: a black key on a light taskbar, a white key on a dark one. See [decision 0006](decisions/0006-icons.md).
 
@@ -256,7 +256,8 @@ src/
 ├── hooks/
 │   ├── usePreferences.ts
 │   ├── useSupportedKeys.ts
-│   └── useHotkeysPaused.ts
+│   ├── useHotkeysPaused.ts
+│   └── useRecordedSystemShortcut.ts
 ├── lib/
 │   ├── links.ts
 │   ├── formatHotkey.ts
@@ -328,7 +329,7 @@ Windows → `GlobalHotkeyRegistrar` (or `KeyboardHookInterceptor`, for an overri
 **The clipboard:** pasting and reading the selection both go through `platform::windows::clipboard`. A `ClipboardSnapshot` saves every clipboard format first (text, formatting, images, files) and restores it on `Drop`, so it is restored even when the action fails. See [decision 0005](decisions/0005-restore-every-clipboard-format.md). The selection is read by sending `Ctrl+C` and waiting for `GetClipboardSequenceNumber` to change. No change means nothing was selected.
 
 **Recording a hotkey in the UI:**
-`HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded. Pausing also removes the keyboard hook.
+`HotkeyRecorder` calls `pause_hotkeys` while it listens and `resume_hotkeys` when it finishes, so an existing shortcut does not fire while it is being re-recorded. While paused, the keyboard hook catches only the known Windows shortcuts, which Windows would otherwise act on first, and sends each one to the recorder as the `SystemShortcutRecorded` event (`useRecordedSystemShortcut`). See [decision 0008](decisions/0008-keyboard-hook-only-for-overrides.md).
 
 When a hotkey is recorded, `useShortcutDraft` looks it up in `SYSTEM_SHORTCUTS`. A Windows shortcut gets a question before it can be saved: yes sets `overridesSystem`, no puts the previous hotkey back. Any other hotkey goes to `check_hotkey`, which tries to register it for a moment, so a hotkey taken by another program is reported while recording and not only on save. The Copilot key is shown by name, not as Shift, Win and F23.
 

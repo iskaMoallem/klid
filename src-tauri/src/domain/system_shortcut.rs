@@ -65,26 +65,46 @@ pub fn system_shortcuts() -> Vec<SystemShortcut> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SystemOverride {
+pub enum InterceptionTarget {
+    Shortcut(ShortcutId),
+    Recorder,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Interception {
     pub hotkey: Hotkey,
-    pub shortcut_id: ShortcutId,
+    pub target: InterceptionTarget,
 }
 
 #[must_use]
-pub fn active_overrides(shortcuts: &[Shortcut]) -> Vec<SystemOverride> {
+pub fn active_overrides(shortcuts: &[Shortcut]) -> Vec<Interception> {
     shortcuts
         .iter()
         .filter(|shortcut| shortcut.is_active_override())
-        .map(|shortcut| SystemOverride {
+        .map(|shortcut| Interception {
             hotkey: shortcut.hotkey,
-            shortcut_id: shortcut.id,
+            target: InterceptionTarget::Shortcut(shortcut.id),
+        })
+        .collect()
+}
+
+#[must_use]
+pub fn recording_interceptions() -> Vec<Interception> {
+    system_shortcuts()
+        .into_iter()
+        .map(|known| Interception {
+            hotkey: known.hotkey,
+            target: InterceptionTarget::Recorder,
         })
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{KNOWN, SystemOverride, active_overrides, system_shortcuts};
+    use super::{
+        Interception, InterceptionTarget, KNOWN, active_overrides, recording_interceptions,
+        system_shortcuts,
+    };
     use crate::domain::{Action, Hotkey, Shortcut, ShortcutId};
 
     fn shortcut(hotkey: &str, overrides_system: bool, is_enabled: bool) -> Shortcut {
@@ -131,7 +151,7 @@ mod tests {
     }
 
     #[test]
-    fn an_enabled_overridingneeds_the_hook() {
+    fn an_enabled_override_needs_the_hook() {
         let normal = shortcut("Ctrl+Alt+KeyE", false, true);
         let overriding = shortcut("Win+KeyV", true, true);
 
@@ -139,22 +159,34 @@ mod tests {
 
         assert_eq!(
             overrides,
-            [SystemOverride {
+            [Interception {
                 hotkey: overriding.hotkey,
-                shortcut_id: overriding.id,
+                target: InterceptionTarget::Shortcut(overriding.id),
             }]
         );
     }
 
     #[test]
-    fn a_disabled_overridingdoes_not_need_the_hook() {
+    fn a_disabled_override_does_not_need_the_hook() {
         let shortcuts = [shortcut("Win+KeyV", true, false)];
         assert_eq!(active_overrides(&shortcuts), []);
     }
 
     #[test]
-    fn an_overridingof_a_reserved_hotkey_never_needs_the_hook() {
+    fn an_override_of_a_reserved_hotkey_never_needs_the_hook() {
         let shortcuts = [shortcut("Win+KeyL", true, true)];
         assert_eq!(active_overrides(&shortcuts), []);
+    }
+
+    #[test]
+    fn recording_intercepts_every_known_windows_shortcut_for_the_recorder() {
+        let recording = recording_interceptions();
+
+        assert_eq!(recording.len(), KNOWN.len());
+        assert!(
+            recording
+                .iter()
+                .all(|interception| interception.target == InterceptionTarget::Recorder)
+        );
     }
 }

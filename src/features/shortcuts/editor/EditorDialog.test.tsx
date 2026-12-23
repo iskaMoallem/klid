@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,10 +17,30 @@ const commands = vi.hoisted(() => ({
   updateShortcut: vi.fn(),
 }));
 
-vi.mock("../../../bindings", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../bindings")>()),
-  commands,
-}));
+type RecordedListener = (event: { payload: { hotkey: string } }) => void;
+
+const recordedListeners = vi.hoisted(() => new Set<RecordedListener>());
+
+vi.mock("../../../bindings", async (importOriginal) => {
+  const bindings = await importOriginal<typeof import("../../../bindings")>();
+  return {
+    ...bindings,
+    commands,
+    events: {
+      ...bindings.events,
+      systemShortcutRecorded: {
+        listen: (listener: RecordedListener) => {
+          recordedListeners.add(listener);
+          return Promise.resolve(() => recordedListeners.delete(listener));
+        },
+      },
+    },
+  };
+});
+
+function recordThroughWindows(hotkey: string) {
+  recordedListeners.forEach((listener) => listener({ payload: { hotkey } }));
+}
 
 const email: Shortcut = {
   id: "fada6093-4e98-4d90-b476-f43ce9e09504",
@@ -174,6 +194,18 @@ describe("EditorDialog", () => {
 
     expect(screen.getAllByText(he.overrides.names.copilotKey).length).toBeGreaterThan(0);
     expect(overrideQuestion("copilotKey")).toBeTruthy();
+  });
+
+  it("records a Windows shortcut that Windows would otherwise catch first", async () => {
+    renderDialog(<EditorDialog shortcut={null} actionType="pasteText" onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(he.recorder.record) }));
+    await waitFor(() => expect(recordedListeners.size).toBe(1));
+    act(() => recordThroughWindows("Shift+Win+F23"));
+
+    expect(screen.getAllByText(he.overrides.names.copilotKey).length).toBeGreaterThan(0);
+    expect(overrideQuestion("copilotKey")).toBeTruthy();
+    await waitFor(() => expect(recordedListeners.size).toBe(0));
   });
 
   it("edits a tool without a name field or a delete button", () => {

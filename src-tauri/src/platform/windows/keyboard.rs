@@ -11,6 +11,7 @@ use crate::domain::{Modifier, Modifiers};
 use crate::error::{AppError, AppResult};
 
 const MENU_MASK_KEY: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+const KLID_INPUT_SIGNATURE: usize = 0x4B4C_4944;
 const MODIFIER_KEYS: [VIRTUAL_KEY; 5] = [VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN];
 const RELEASE_TIMEOUT: Duration = Duration::from_secs(2);
 const POLL_INTERVAL: Duration = Duration::from_millis(10);
@@ -32,6 +33,10 @@ pub fn wait_for_modifiers_release() -> AppResult<()> {
         thread::sleep(POLL_INTERVAL);
     }
     Ok(())
+}
+
+pub const fn is_sent_by_klid(is_injected: bool, extra_info: usize) -> bool {
+    is_injected && extra_info == KLID_INPUT_SIGNATURE
 }
 
 pub fn pressed_modifiers() -> Modifiers {
@@ -95,6 +100,7 @@ fn key_input(key: VIRTUAL_KEY, direction: KeyDirection) -> INPUT {
             ki: KEYBDINPUT {
                 wVk: key,
                 dwFlags: flags,
+                dwExtraInfo: KLID_INPUT_SIGNATURE,
                 ..KEYBDINPUT::default()
             },
         },
@@ -111,4 +117,24 @@ fn async_key_state(key: VIRTUAL_KEY) -> i16 {
 
 fn send_inputs(inputs: &[INPUT], input_size: i32) -> u32 {
     unsafe { SendInput(inputs, input_size) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{KLID_INPUT_SIGNATURE, is_sent_by_klid};
+
+    #[test]
+    fn key_presses_klid_sends_are_recognised() {
+        assert!(is_sent_by_klid(true, KLID_INPUT_SIGNATURE));
+    }
+
+    #[test]
+    fn key_presses_other_programs_inject_are_not_klids() {
+        assert!(!is_sent_by_klid(true, 0));
+    }
+
+    #[test]
+    fn a_physical_key_press_is_never_klids() {
+        assert!(!is_sent_by_klid(false, KLID_INPUT_SIGNATURE));
+    }
 }

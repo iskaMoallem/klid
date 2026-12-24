@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::domain::layout::{KeyboardLayout, LanguageId};
-use crate::domain::{Hotkey, Settings, ShortcutId, SystemOverride, TaskbarTheme};
+use crate::domain::{Hotkey, Interception, Settings, ShortcutId, TaskbarTheme};
 use crate::error::AppResult;
 
 #[derive(Debug)]
@@ -42,7 +42,7 @@ pub trait HotkeyRegistrar: Send + Sync {
 }
 
 pub trait SystemHotkeyInterceptor: Send + Sync {
-    fn set_overrides(&self, overrides: Vec<SystemOverride>) -> AppResult<()>;
+    fn set_interceptions(&self, interceptions: Vec<Interception>) -> AppResult<()>;
 }
 
 pub trait TextOutput: Send + Sync {

@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useState } from "react";
 
 import { useHotkeysPaused } from "../hooks/useHotkeysPaused";
+import { useRecordedSystemShortcut } from "../hooks/useRecordedSystemShortcut";
 import { useSupportedKeys } from "../hooks/useSupportedKeys";
 import { he } from "../i18n/he";
 import { readHotkey } from "../lib/readHotkey";
@@ -19,6 +20,12 @@ export function HotkeyRecorder({ label, hotkey, onChange }: HotkeyRecorderProps)
   const [isRecording, setIsRecording] = useState(false);
   const supportedKeys = useSupportedKeys().data ?? [];
   const { hasResumeFailed } = useHotkeysPaused(isRecording);
+  useRecordedSystemShortcut(isRecording, finishRecording);
+
+  function finishRecording(recorded: string) {
+    onChange(recorded);
+    setIsRecording(false);
+  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (!isRecording) {
@@ -31,8 +38,7 @@ export function HotkeyRecorder({ label, hotkey, onChange }: HotkeyRecorderProps)
     }
     const recorded = readHotkey(event, supportedKeys);
     if (recorded !== null) {
-      onChange(recorded);
-      setIsRecording(false);
+      finishRecording(recorded);
     }
   }
 

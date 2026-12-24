@@ -10,7 +10,7 @@ use tauri_specta::{Builder, collect_commands, collect_events};
 
 use crate::domain::{Modifier, SystemShortcutName, system_shortcuts};
 
-pub use events::WindowHidden;
+pub use events::{SystemShortcutRecorded, WindowHidden};
 
 pub const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts");
 
@@ -20,7 +20,7 @@ pub fn builder() -> Builder<Wry> {
         .typ::<Modifier>()
         .typ::<SystemShortcutName>()
         .constant("SYSTEM_SHORTCUTS", system_shortcuts())
-        .events(collect_events![WindowHidden])
+        .events(collect_events![WindowHidden, SystemShortcutRecorded])
         .commands(collect_commands![
             shortcuts::list_shortcuts,
             shortcuts::add_shortcut,

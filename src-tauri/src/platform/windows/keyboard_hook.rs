@@ -14,19 +14,19 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 
 use super::keyboard;
 use super::virtual_keys::key_from_virtual_key;
-use crate::domain::{Hotkey, Modifier, ShortcutId, SystemOverride};
+use crate::domain::{Hotkey, Interception, InterceptionTarget, Modifier};
 use crate::error::{AppError, AppResult};
 use crate::services::ports::SystemHotkeyInterceptor;
 
 const BLOCK: LRESULT = LRESULT(1);
 
 struct Hit {
-    shortcut_id: ShortcutId,
+    interception: Interception,
     masks_menu: bool,
 }
 
 struct Table {
-    overrides: HashMap<Hotkey, ShortcutId>,
+    targets: HashMap<Hotkey, InterceptionTarget>,
     hits: Sender<Hit>,
 }
 
@@ -44,14 +44,14 @@ pub struct KeyboardHookInterceptor {
 }
 
 impl KeyboardHookInterceptor {
-    pub fn new(on_hit: impl Fn(ShortcutId) + Send + 'static) -> Self {
+    pub fn new(on_hit: impl Fn(Interception) + Send + 'static) -> Self {
         let (hits, received) = mpsc::channel::<Hit>();
         thread::spawn(move || {
             for hit in received {
                 if hit.masks_menu {
                     let _ = keyboard::send_menu_mask();
                 }
-                on_hit(hit.shortcut_id);
+                on_hit(hit.interception);
             }
         });
         Self {
@@ -68,16 +68,16 @@ impl KeyboardHookInterceptor {
 }
 
 impl SystemHotkeyInterceptor for KeyboardHookInterceptor {
-    fn set_overrides(&self, overrides: Vec<SystemOverride>) -> AppResult<()> {
+    fn set_interceptions(&self, interceptions: Vec<Interception>) -> AppResult<()> {
         let mut hook_thread = self.hook_thread();
-        if overrides.is_empty() {
+        if interceptions.is_empty() {
             set_table(None);
             return hook_thread.take().map_or(Ok(()), stop);
         }
         set_table(Some(Table {
-            overrides: overrides
+            targets: interceptions
                 .into_iter()
-                .map(|item| (item.hotkey, item.shortcut_id))
+                .map(|item| (item.hotkey, item.target))
                 .collect(),
             hits: self.hits.clone(),
         }));
@@ -166,7 +166,8 @@ unsafe extern "system" fn hook_procedure(code: i32, wparam: WPARAM, lparam: LPAR
 }
 
 fn should_block(message: usize, event: &KBDLLHOOKSTRUCT) -> bool {
-    if event.flags.0 & LLKHF_INJECTED.0 != 0 {
+    let is_injected = event.flags.0 & LLKHF_INJECTED.0 != 0;
+    if keyboard::is_sent_by_klid(is_injected, event.dwExtraInfo) {
         return false;
     }
     let Ok(message) = u32::try_from(message) else {
@@ -194,13 +195,13 @@ fn on_key_down(virtual_key: u32) -> bool {
     let Some(table) = table.as_ref() else {
         return false;
     };
-    let Some(&shortcut_id) = table.overrides.get(&hotkey) else {
+    let Some(&target) = table.targets.get(&hotkey) else {
         return false;
     };
     blocked.push(virtual_key);
     let modifiers = hotkey.modifiers();
     let _ = table.hits.send(Hit {
-        shortcut_id,
+        interception: Interception { hotkey, target },
         masks_menu: modifiers.contains(Modifier::Win) || modifiers.contains(Modifier::Alt),
     });
     true

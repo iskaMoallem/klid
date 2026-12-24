@@ -13,10 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: npm run check
-    runs-on: windows-latest
-    timeout-minutes: 40
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -25,10 +25,42 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm run lint
+
+      - run: npm run format:check:web
+
+      - run: npm run test
+
+      - run: npm audit --omit=dev --audit-level=high
+
+  rust:
+    name: Rust
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           cache-workspaces: src-tauri
 
-      - run: npm ci
+      - run: npm run format:check:rust
 
-      - run: npm run check
+      - run: npm run lint:rust
+
+      - run: npm run test:rust
+
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: src-tauri/Cargo.toml

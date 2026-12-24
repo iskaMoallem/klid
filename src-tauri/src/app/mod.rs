@@ -5,7 +5,6 @@ mod window;
 
 use std::error::Error;
 use std::sync::Arc;
-use std::thread;
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{Shortcut as PluginShortcut, ShortcutEvent, ShortcutState};
@@ -19,8 +18,8 @@ use crate::platform::windows::{
 };
 use crate::services::ports::{LoadedSettings, SettingsStore, TaskbarThemeSource};
 use crate::services::{
-    ActionPorts, ActionRunner, PreferencesService, SettingsFolder, SharedSettings, ShortcutService,
-    StartupReport,
+    ActionDispatcher, ActionPorts, ActionRunner, PreferencesService, SettingsFolder,
+    SharedSettings, ShortcutService, StartupReport,
 };
 use crate::storage::JsonSettingsStore;
 use launch::{AUTOSTART_ARGUMENT, LaunchMode};
@@ -96,11 +95,19 @@ fn start(app: &AppHandle) -> Result<(), Box<dyn Error>> {
             layouts: Arc::new(WindowsKeyboardLayouts::default()),
         },
     ));
+    let dispatcher = Arc::new(ActionDispatcher::new(move |shortcut_id| {
+        if let Err(error) = runner.run(shortcut_id) {
+            eprintln!("shortcut {shortcut_id} failed: {error}");
+        }
+    }));
     shortcuts.register_enabled();
     app.manage(report);
     app.manage(shortcuts);
     app.manage(preferences);
-    app.manage(AppState { runner, registrar });
+    app.manage(AppState {
+        dispatcher,
+        registrar,
+    });
 
     let taskbar = RegistryTaskbarTheme;
     tray::create_tray(app, taskbar.current())?;
@@ -157,10 +164,5 @@ fn run_shortcut(app: &AppHandle, shortcut_id: ShortcutId) {
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
-    let runner = state.runner.clone();
-    thread::spawn(move || {
-        if let Err(error) = runner.run(shortcut_id) {
-            eprintln!("shortcut {shortcut_id} failed: {error}");
-        }
-    });
+    state.dispatcher.try_submit(shortcut_id);
 }

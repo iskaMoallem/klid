@@ -322,7 +322,7 @@ Tests sit next to the code they test: Rust in a `#[cfg(test)] mod tests` at the 
 The registrar runs before the store, so a hotkey that is taken by another program is never saved.
 
 **Pressing a shortcut:**
-Windows → `GlobalHotkeyRegistrar` (or `KeyboardHookInterceptor`, for an override) → `ShortcutId` → `ActionRunner` on a worker thread → the ports the action needs (`TextOutput` for `PasteText`; `KeyboardLayouts` and `TextSelection` for `FixLayout`).
+Windows → `GlobalHotkeyRegistrar` (or `KeyboardHookInterceptor`, for an override) → `ShortcutId` → `ActionDispatcher` → `ActionRunner` on its one worker thread → the ports the action needs (`TextOutput` for `PasteText`; `KeyboardLayouts` and `TextSelection` for `FixLayout`).
 
 **Fixing the layout:** `ActionRunner` reads the two layouts and the selected text, `LayoutConverter` detects the source layout and converts, `TextSelection` replaces the selection, and, when `switch_language` is set, `KeyboardLayouts` switches the keyboard of the foreground window to the target layout. See [decision 0004](decisions/0004-layout-map-from-windows.md).
 

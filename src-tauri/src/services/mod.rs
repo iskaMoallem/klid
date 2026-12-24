@@ -1,3 +1,4 @@
+mod action_dispatcher;
 mod action_runner;
 #[cfg(test)]
 mod fakes;
@@ -8,6 +9,7 @@ mod shared_settings;
 mod shortcut_service;
 mod startup_report;
 
+pub use action_dispatcher::ActionDispatcher;
 pub use action_runner::{ActionPorts, ActionRunner};
 pub use preferences_service::PreferencesService;
 pub use settings_folder::SettingsFolder;

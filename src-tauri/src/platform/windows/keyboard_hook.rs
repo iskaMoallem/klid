@@ -166,7 +166,8 @@ unsafe extern "system" fn hook_procedure(code: i32, wparam: WPARAM, lparam: LPAR
 }
 
 fn should_block(message: usize, event: &KBDLLHOOKSTRUCT) -> bool {
-    if event.flags.0 & LLKHF_INJECTED.0 != 0 {
+    let is_injected = event.flags.0 & LLKHF_INJECTED.0 != 0;
+    if keyboard::is_sent_by_klid(is_injected, event.dwExtraInfo) {
         return false;
     }
     let Ok(message) = u32::try_from(message) else {

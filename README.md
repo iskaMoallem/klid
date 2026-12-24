@@ -59,6 +59,8 @@ npm run tauri dev
 npm run tauri build
 ```
 
+This creates one NSIS installer in `src-tauri/target/release/bundle/nsis/`. It installs for the current user, without administrator rights, in Hebrew or English.
+
 ## Development
 
 | Command                | What it does                                      |

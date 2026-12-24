@@ -421,6 +421,15 @@ Dependabot gathers minor and patch updates into one weekly PR per ecosystem. A m
 
 ---
 
+## Build and packaging
+
+- **The version lives in `package.json`.** `tauri.conf.json` reads it from there, and `Cargo.toml` keeps its own copy because Cargo requires one. A test in `src-tauri/tests/version.rs` fails when the two differ.
+- **The core is built once,** as an `rlib` that `main.rs` links.
+- **The installer is NSIS only,** installed per user (`installMode: "currentUser"`), with Hebrew and English.
+- **The content security policy** allows only Klid's own files, plus `data:` images. Styles come from the bundled CSS file, so the production policy has no `'unsafe-inline'`. Only `devCsp` keeps it, because the Vite dev server injects CSS as `<style>` elements.
+
+---
+
 ## Decisions and commits
 
 - Every significant decision is a short record in `docs/decisions/NNNN-title.md`: context, decision, consequences.

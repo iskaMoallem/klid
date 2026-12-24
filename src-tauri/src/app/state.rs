@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use crate::platform::windows::GlobalHotkeyRegistrar;
-use crate::services::ActionRunner;
+use crate::services::ActionDispatcher;
 
 pub struct AppState {
-    pub runner: Arc<ActionRunner>,
+    pub dispatcher: Arc<ActionDispatcher>,
     pub registrar: Arc<GlobalHotkeyRegistrar>,
 }

@@ -8,11 +8,12 @@ Follow [Semantic Versioning](https://semver.org/): a fix raises the last number,
 
 ## 2. Update the version
 
-The version is written in three places, and they must match:
+The version is written in two places, and they must match:
 
 - `package.json`
-- `src-tauri/tauri.conf.json`
 - `src-tauri/Cargo.toml`, then run `cargo check --manifest-path src-tauri/Cargo.toml` so `Cargo.lock` is updated too.
+
+`src-tauri/tauri.conf.json` reads the version from `package.json`, and a test in `src-tauri/tests/version.rs` fails if the two places disagree.
 
 ## 3. Update the changelog
 

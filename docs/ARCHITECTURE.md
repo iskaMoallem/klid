@@ -411,6 +411,14 @@ A second instance focuses the first one's window and exits.
 
 `npm run check` runs type checking, lint, formatting checks, Clippy and all tests. It passes before every commit.
 
+CI runs the same checks as three parallel jobs:
+
+- **Frontend,** on Linux: type checking, ESLint, Prettier, Vitest, and `npm audit` for high-severity issues in runtime packages.
+- **Rust,** on Windows: rustfmt, Clippy and `cargo test`.
+- **Dependency audit:** `cargo-deny` with `src-tauri/deny.toml`. Known vulnerabilities and unapproved licenses fail it; duplicate crate versions only warn.
+
+Dependabot gathers minor and patch updates into one weekly PR per ecosystem. A major update gets its own PR.
+
 ---
 
 ## Decisions and commits

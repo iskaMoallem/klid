@@ -4,8 +4,7 @@ import { HotkeyKeys } from "../../components/HotkeyKeys";
 import { Switch } from "../../components/Switch";
 import { he } from "../../i18n/he";
 import { errorMessage } from "../../lib/errorMessage";
-import type { ToolType } from "../shortcuts/actions/actionTypes";
-import { useSetShortcutEnabled } from "../shortcuts/useShortcuts";
+import { type ToolType, useSetShortcutEnabled } from "../shortcuts";
 import "./ToolCard.css";
 
 type ToolCardProps = {

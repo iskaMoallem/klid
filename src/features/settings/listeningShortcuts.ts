@@ -1,5 +1,5 @@
 import type { AppError, Shortcut } from "../../bindings";
-import { isSupported } from "../shortcuts/actions/actionTypes";
+import { isSupported } from "../shortcuts";
 
 export function listeningShortcuts(
   shortcuts: readonly Shortcut[],

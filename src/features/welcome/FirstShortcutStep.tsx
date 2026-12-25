@@ -3,9 +3,7 @@ import type { FormEvent } from "react";
 import { Button } from "../../components/Button";
 import { he } from "../../i18n/he";
 import { errorMessage } from "../../lib/errorMessage";
-import { ShortcutFields } from "../shortcuts/editor/ShortcutFields";
-import { useShortcutDraft } from "../shortcuts/editor/useShortcutDraft";
-import { useAddShortcut } from "../shortcuts/useShortcuts";
+import { ShortcutFields, useAddShortcut, useShortcutDraft } from "../shortcuts";
 
 type FirstShortcutStepProps = {
   onNext: () => void;

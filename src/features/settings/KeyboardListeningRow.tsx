@@ -1,5 +1,5 @@
 import { he } from "../../i18n/he";
-import { useFailureOf, useShortcuts } from "../shortcuts/useShortcuts";
+import { useFailureOf, useShortcuts } from "../shortcuts";
 import { listeningShortcuts } from "./listeningShortcuts";
 import { SettingRow } from "./SettingRow";
 

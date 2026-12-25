@@ -4,9 +4,7 @@ import type { Shortcut } from "../../bindings";
 import { Page } from "../../components/Page";
 import { QueryStatus } from "../../components/QueryStatus";
 import { he } from "../../i18n/he";
-import { type ToolType, toolTypes } from "../shortcuts/actions/actionTypes";
-import { EditorDialog } from "../shortcuts/editor/EditorDialog";
-import { useFailureOf, useShortcuts } from "../shortcuts/useShortcuts";
+import { EditorDialog, type ToolType, toolTypes, useFailureOf, useShortcuts } from "../shortcuts";
 import { ToolCard } from "./ToolCard";
 import "./ToolsPage.css";
 

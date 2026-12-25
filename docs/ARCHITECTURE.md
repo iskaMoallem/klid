@@ -99,6 +99,8 @@ No abbreviations except universal ones (`id`, `ui`).
 
 `app` is the only place where concrete implementations are created and connected.
 
+`src-tauri/tests/layers.rs` enforces this table: it reads every file of a layer with `syn` and fails when a `use` or a path reaches a layer or crate that the layer never knows about. See [decision 0009](decisions/0009-enforced-boundaries.md).
+
 ### Ports
 
 `services::ports` defines the traits that services depend on. `platform` and `storage` implement them. Tests implement them with in-memory fakes.
@@ -202,6 +204,7 @@ src/
 │       └── useAppliedTheme.ts
 ├── features/
 │   ├── shortcuts/
+│   │   ├── index.ts
 │   │   ├── ShortcutsPage.tsx
 │   │   ├── ShortcutList.tsx
 │   │   ├── ShortcutRow.tsx
@@ -284,6 +287,8 @@ src/
 **Close notice:** when the window is hidden, the core emits the typed `WindowHidden` event (`window-hidden`). `useCloseNotice` listens for it and, if `notify_on_close` is on, shows a Windows notification through `tauri-plugin-notification`, at most once per launch. The text lives in `he.ts` like all other UI text, which is why the UI sends it and not the core.
 
 **Opening things outside the window:** the settings folder is opened by the `open_settings_folder` command, which asks `SettingsStore` for its folder, so the UI never builds or sees a path. Links open in the default browser through `tauri-plugin-opener`; the capability in `src-tauri/capabilities/default.json` allows only the project's GitHub addresses.
+
+**Boundaries:** `components/` never imports from `features/` or `app/`. A feature never reaches into another feature's files: what a feature shares is exported from its `index.ts`, and the others import only that. `app/` puts the pages together and may import any feature. ESLint enforces these rules with `no-restricted-imports`, and checks accessibility with `eslint-plugin-jsx-a11y-x`.
 
 A component's styles sit beside it in `Name.css`, use only the variables from `tokens.css`, and use logical properties (`inset-inline-start`, `text-align: start`) so the layout follows `dir="rtl"`.
 

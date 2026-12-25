@@ -93,6 +93,8 @@ klid/
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first: it defines the layers and code rules, and [docs/decisions/](docs/decisions/) explains why.
 
+Report security problems privately, as described in [SECURITY.md](SECURITY.md). Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 [MIT](LICENSE)
